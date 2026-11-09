@@ -1,0 +1,92 @@
+# User config (read by hrtf-pw / hrtfctl / WirePlumber script).
+# Relative paths resolve against the directory of THIS file, then by file name in $HRTF_LINUX_DATA,
+# <hrtf-pw>/../../data/hrtf (repo build), <hrtf-pw>/../share/hrtf-linux/hrtf and /usr/{local/,}share/hrtf-linux/hrtf
+# (D-064), so this file can be copied to ~/.config/hrtf-linux/ unchanged. Use an absolute path to be explicit.
+# hrtf-pw rejects unknown keys in [hrtf], [render] and [node] (typos are errors).
+[hrtf]
+# Converted once from the SOFA by tools/sofa2hrir.py (D-005); the loader reads .hrir only.
+sofa = "../data/hrtf/MIT_KEMAR_normal_pinna.hrir"
+
+[render]
+# stereo/mono sources are upmixed; surround sources use fixed speaker angles
+upmix = true
+# Stereo LF direct path crossover, Hz (D-019); 0 = off.
+lf_crossover_hz = 250.0
+# LFE level per ear, dB (D-003/D-011).
+lfe_gain_db = -6.0
+# Pinna detail (timbre vs spatial cues), 1.0 = unchanged KEMAR (default). Lower values soften KEMAR's deep pinna notch near 6-10 kHz that makes
+# dry sounds (footsteps outside) sound hollow/muffled; they keep ITD/ILD and the head shadow. 0.6 and 0.3 are the values to try
+# (`tools/listen_timbre.sh` plays them). Cost: weaker front/back and elevation cues. Range 0..1. Read at node start (no hot reload).
+# pinna_strength = 1.0
+# Width of the smoothing used to separate pinna detail from the broad shape, in octaves (0.1..3). Leave at 1.5.
+# pinna_smooth_oct = 1.5
+# Personalisation (D-160..D-166; `hrtfctl fit` will write these). 1.0 = unchanged KEMAR (default, bit-identical).
+# Head size: scales the interaural time difference of every direction (only the later, far ear moves, so latency and
+# straight-ahead/behind sounds are unchanged). >1 = larger head (sounds pulled further to the side), <1 = smaller. Range 0.7..1.3.
+# itd_scale = 1.0
+# Pinna size: moves the pinna notches/peaks (above ~2.5-5 kHz) up or down in frequency by this factor; head shadow,
+# ILD and ITD are kept. >1 = smaller ears (features higher), <1 = larger ears. Range 0.8..1.25. Applied before
+# pinna_strength. Values outside the ranges stop the node with an error naming the range. Read at node start.
+# pinna_freq_scale = 1.0
+# Stereo upmix mode (read at node start; no hot reload, restart the node or relaunch the game):
+#   auto (default) | relocate (old behaviour: relocates everything; ~-0.3 dB on kept-type content) | passthrough
+# upmix_mode = "auto"
+# Stereo upmix synthesis (D-140; read at node start):
+#   bin (default) = per-bin gains on the FFT frame. Can CRACKLE on dense music (a small step at
+#     every block boundary: edge/inner 3.7-9.6 vs 1.0 clean).
+#   bank (opt-in) = time-domain band bank, crossfaded per sample: crackle gone (0.94-1.04), but
+#     ~1.85x upmix CPU on dense content (use block >= 128) and worse placement of MIXTURES of
+#     panned + binaural/ambient sources (location class 5: mean error 32 -> 36-41 deg).
+# upmix_synth = "bin"
+# OPTIONAL room model (D-102, D-110..D-114): a few early reflections + a short decorrelated
+# tail on the HRTF-rendered part only (not on passthrough/kept content, not below the LF
+# crossover). off (default, bit-identical anechoic) | light | medium | custom. Absent = the
+# [headphone] type decides. Presets are UNTUNED starting points; level-neutral (the direct
+# HRTF sound is lowered by the room's share: light -0.27 dB, medium -0.97 dB). Restart the node
+# after editing. Any preset can be tuned with room_<param> keys, e.g.:
+#   room_amount_db = -6.0     # room power re direct sound, dB (-DRR), -40..0
+#   room_decay_ms = 300.0     # RT60-like decay of reflections and tail, 20..2000
+#   room_er_first_ms = 3.0    # first / last early-reflection pair, ms
+#   room_er_last_ms = 40.0
+#   room_er_pairs = 5         # 1..8 (each pair = one reflection per side)
+#   room_tail_ms = 120.0      # tail end, ms (<= 250)
+#   room_tail_pulses = 32     # sparse tail pulses per ear, 0..64
+#   room_tail_db = 0.0        # tail power re early reflections, dB
+#   room_spread_ms = 0.5      # far-ear lag of each reflection, ms (0..1.5)
+#   room_shadow_db = -4.0     # far-ear level re near ear, dB
+#   room_damping_hz = 7000.0  # first-reflection low-pass corner; later x0.5, tail x0.25
+# room = "off"
+
+[headphone]
+# Coarse headphone class (D-102): none (default) | open (-> room light) | closed (-> room medium).
+# Only used when [render] room is not set. No per-model EQ (D-008).
+type = "none"
+
+[node]
+# PipeWire sink the apps target (hrtfctl on makes it the default sink).
+name = "hrtf.sink"
+description = "HRTF Spatial Audio"
+# Channel layout the sink advertises: stereo (main path) | mono | 5.1 | 7.1 (optional
+# virtual surround device, D-006; run a second instance with another name for it).
+layout = "stereo"
+# Core block B (power of two). Quanta that are multiples of B add 0 latency; a smaller
+# or odd quantum q adds B - gcd(q, B) samples (logged loudly). D-024.
+block = 128
+# Start in bypass (plain stereo passthrough).
+bypass = false
+# Largest quantum preallocated for (PipeWire's limit is 8192).
+max_quantum = 8192
+# Crossfade for bypass toggles and engine swaps, ms.
+fade_ms = 10.0
+# Grace (seconds, 0.5..3600): `hrtf-pw --exit-when-idle` (started by `hrtfctl run`) exits this long after the last lease (D-050, D-060).
+idle_grace_s = 5.0
+# Output target: "" = session manager default, "none" = do not autoconnect,
+# otherwise a node name (target.object).
+target = ""
+
+[routing]
+# stream match -> profile.  profiles: spatial | bypass
+default = "bypass"
+[[routing.rule]]
+match = { "media.role" = "Game" }
+profile = "spatial"

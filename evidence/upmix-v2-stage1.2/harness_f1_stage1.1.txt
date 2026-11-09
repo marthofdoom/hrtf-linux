@@ -1,0 +1,15 @@
+steps pan80 over bed DAR 30                  | B64: keep 0.000 blk 0.00 part 0.000 flips 0 | B128: keep 0.000 blk 0.00 part 0.000 flips 0 | B256: keep 0.000 blk 0.00 part 0.000 flips 0
+steps pan80 over bed DAR 20                  | B64: keep 0.000 blk 0.00 part 0.000 flips 0 | B128: keep 0.026 blk 0.03 part 0.003 flips 4 | B256: keep 0.024 blk 0.05 part 0.002 flips 4
+steps pan80 over bed DAR 10                  | B64: keep 0.294 blk 0.08 part 0.029 flips 36 | B128: keep 0.257 blk 0.13 part 0.023 flips 24 | B256: keep 0.264 blk 0.07 part 0.023 flips 22
+steps pan85 over bed DAR 30                  | B64: keep 0.000 blk 0.00 part 0.000 flips 0 | B128: keep 0.000 blk 0.00 part 0.000 flips 0 | B256: keep 0.000 blk 0.00 part 0.000 flips 0
+steps pan85 over bed DAR 20                  | B64: keep 0.143 blk 0.07 part 0.013 flips 14 | B128: keep 0.354 blk 0.12 part 0.033 flips 34 | B256: keep 0.350 blk 0.21 part 0.027 flips 26
+steps pan85 over bed DAR 10                  | B64: keep 0.567 blk 0.10 part 0.061 flips 66 | B128: keep 0.349 blk 0.13 part 0.036 flips 38 | B256: keep 0.382 blk 0.11 part 0.036 flips 34
+steps pan88 over bed DAR 30                  | B64: keep 0.115 blk 0.05 part 0.009 flips 10 | B128: keep 0.197 blk 0.06 part 0.021 flips 22 | B256: keep 0.244 blk 0.23 part 0.017 flips 16
+steps pan88 over bed DAR 20                  | B64: keep 0.612 blk 0.11 part 0.061 flips 64 | B128: keep 0.811 blk 0.14 part 0.075 flips 78 | B256: keep 0.804 blk 0.30 part 0.070 flips 66
+steps pan88 over bed DAR 10                  | B64: keep 0.594 blk 0.10 part 0.065 flips 68 | B128: keep 0.351 blk 0.13 part 0.036 flips 38 | B256: keep 0.400 blk 0.14 part 0.038 flips 36
+steps pan90 over bed DAR 30                  | B64: keep 0.702 blk 0.12 part 0.075 flips 80 | B128: keep 0.831 blk 0.14 part 0.075 flips 80 | B256: keep 0.822 blk 0.36 part 0.070 flips 66
+steps pan90 over bed DAR 20                  | B64: keep 0.669 blk 0.11 part 0.068 flips 72 | B128: keep 0.829 blk 0.14 part 0.076 flips 80 | B256: keep 0.804 blk 0.30 part 0.070 flips 66
+steps pan90 over bed DAR 10                  | B64: keep 0.580 blk 0.10 part 0.063 flips 68 | B128: keep 0.351 blk 0.13 part 0.036 flips 38 | B256: keep 0.400 blk 0.14 part 0.038 flips 36
+steps pan-90 over bed DAR 30                 | B64: keep 0.702 blk 0.12 part 0.075 flips 80 | B128: keep 0.830 blk 0.14 part 0.075 flips 80 | B256: keep 0.822 blk 0.36 part 0.070 flips 66
+steps pan-90 over bed DAR 20                 | B64: keep 0.670 blk 0.11 part 0.068 flips 72 | B128: keep 0.829 blk 0.14 part 0.076 flips 80 | B256: keep 0.804 blk 0.29 part 0.070 flips 66
+steps pan-90 over bed DAR 10                 | B64: keep 0.593 blk 0.10 part 0.064 flips 68 | B128: keep 0.345 blk 0.10 part 0.037 flips 38 | B256: keep 0.399 blk 0.14 part 0.038 flips 36

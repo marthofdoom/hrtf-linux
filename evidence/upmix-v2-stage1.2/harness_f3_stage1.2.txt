@@ -1,0 +1,12 @@
+pan0 refl 48smp az80 g0.7                    | B64: keep 0.000 blk 0.00 part 0.000 flips 0 | B128: keep 0.000 blk 0.00 part 0.000 flips 0 | B256: keep 0.311 blk 1.00 part 0.007 flips 3
+pan30 refl 48smp az80 g0.7                   | B64: keep 0.000 blk 0.00 part 0.000 flips 0 | B128: keep 0.000 blk 0.00 part 0.000 flips 0 | B256: keep 0.000 blk 0.00 part 0.000 flips 0
+pan0 refl 48smp az-80 g0.7                   | B64: keep 0.000 blk 0.00 part 0.000 flips 0 | B128: keep 0.000 blk 0.00 part 0.000 flips 0 | B256: keep 0.311 blk 1.00 part 0.007 flips 3
+pan30 refl 48smp az-80 g0.7                  | B64: keep 0.445 blk 1.00 part 0.000 flips 0 | B128: keep 1.000 blk 1.00 part 0.000 flips 0 | B256: keep 1.000 blk 1.00 part 0.000 flips 0
+pan0 refl 24smp az80 g0.7                    | B64: keep 0.462 blk 1.00 part 0.000 flips 0 | B128: keep 0.653 blk 1.00 part 0.000 flips 0 | B256: keep 0.627 blk 1.00 part 0.002 flips 1
+pan30 refl 24smp az80 g0.7                   | B64: keep 0.000 blk 0.00 part 0.000 flips 0 | B128: keep 0.000 blk 0.00 part 0.000 flips 0 | B256: keep 0.000 blk 0.00 part 0.000 flips 0
+pan0 refl 96smp az80 g0.7                    | B64: keep 0.000 blk 0.00 part 0.000 flips 0 | B128: keep 0.000 blk 0.00 part 0.000 flips 0 | B256: keep 0.000 blk 0.00 part 0.000 flips 0
+pan30 refl 96smp az80 g0.7                   | B64: keep 0.000 blk 0.00 part 0.000 flips 0 | B128: keep 0.000 blk 0.00 part 0.000 flips 0 | B256: keep 0.000 blk 0.00 part 0.000 flips 0
+pan0 refl 48smp az60 g0.7                    | B64: keep 0.000 blk 0.00 part 0.000 flips 0 | B128: keep 0.000 blk 0.00 part 0.000 flips 0 | B256: keep 0.000 blk 0.00 part 0.000 flips 0
+pan30 refl 48smp az60 g0.7                   | B64: keep 0.000 blk 0.00 part 0.000 flips 0 | B128: keep 0.000 blk 0.00 part 0.000 flips 0 | B256: keep 0.000 blk 0.00 part 0.000 flips 0
+pan0 refl 48smp az80 g0.5                    | B64: keep 0.000 blk 0.00 part 0.000 flips 0 | B128: keep 0.000 blk 0.00 part 0.000 flips 0 | B256: keep 0.000 blk 0.00 part 0.000 flips 0
+pan30 refl 48smp az80 g0.5                   | B64: keep 0.000 blk 0.00 part 0.000 flips 0 | B128: keep 0.000 blk 0.00 part 0.000 flips 0 | B256: keep 0.000 blk 0.00 part 0.000 flips 0

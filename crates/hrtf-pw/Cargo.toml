@@ -1,0 +1,20 @@
+[package]
+name = "hrtf-pw"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "PipeWire real-time filter node hosting hrtf-core (M2)"
+
+[[bin]]
+name = "hrtf-pw"
+path = "src/main.rs"
+
+[dependencies]
+hrtf-core = { path = "../hrtf-core" }
+# MIT. Safe wrapper + pipewire-sys (bindgen against the installed libpipewire-0.3 headers).
+pipewire = { version = "0.10", features = ["v1_0_0"] }
+# MIT OR Apache-2.0. Only the parser is used.
+toml = { version = "0.8", default-features = false, features = ["parse"] }
+
+[lib]
+path = "src/lib.rs"

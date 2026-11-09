@@ -1,0 +1,144 @@
+## old B=64
+| stereo (upmix off) | 64 | 27397 | 37060 | 46869 | 2.05 | 2.78 |
+| stereo upmix (independent L/R noise) | 64 | 48776 | 67427 | 93647 | 3.66 | 5.06 |
+| stereo upmix (panned single source) | 64 | 39842 | 52719 | 81614 | 2.99 | 3.95 |
+| stereo upmix (time-offset source, v2 keep path) | 64 | 42744 | 69330 | 86573 | 3.21 | 5.20 |
+| stereo upmix subnormal input, no FTZ/DAZ | 64 | 45989 | 55895 | 88596 | 3.45 | 4.19 |
+| stereo upmix subnormal input, FTZ/DAZ on | 64 | 34704 | 49783 | 70944 | 2.60 | 3.73 |
+| upmix worst-case bound (39-src conv) | 64 | 91041 | 120406 | 171604 | 6.83 | 9.03 |
+## old B=128
+| stereo (upmix off) | 128 | 29956 | 48933 | 61887 | 1.12 | 1.83 |
+| stereo upmix (independent L/R noise) | 128 | 57321 | 70232 | 88076 | 2.15 | 2.63 |
+| stereo upmix (panned single source) | 128 | 44922 | 53881 | 64371 | 1.68 | 2.02 |
+| stereo upmix (time-offset source, v2 keep path) | 128 | 49379 | 56596 | 74770 | 1.85 | 2.12 |
+| stereo upmix subnormal input, no FTZ/DAZ | 128 | 51812 | 58590 | 70022 | 1.94 | 2.20 |
+| stereo upmix subnormal input, FTZ/DAZ on | 128 | 36464 | 47450 | 62347 | 1.37 | 1.78 |
+| upmix worst-case bound (39-src conv) | 128 | 98573 | 114916 | 126739 | 3.70 | 4.31 |
+## old B=256
+| stereo (upmix off) | 256 | 33751 | 40215 | 55254 | 0.63 | 0.75 |
+| stereo upmix (independent L/R noise) | 256 | 71563 | 86082 | 140545 | 1.34 | 1.61 |
+| stereo upmix (panned single source) | 256 | 62388 | 70172 | 95129 | 1.17 | 1.32 |
+| stereo upmix (time-offset source, v2 keep path) | 256 | 64995 | 92193 | 115788 | 1.22 | 1.73 |
+| stereo upmix subnormal input, no FTZ/DAZ | 256 | 66200 | 73838 | 89458 | 1.24 | 1.38 |
+| stereo upmix subnormal input, FTZ/DAZ on | 256 | 45592 | 52469 | 84048 | 0.85 | 0.98 |
+| upmix worst-case bound (39-src conv) | 256 | 115879 | 128983 | 154521 | 2.17 | 2.42 |
+## e B=64
+| stereo (upmix off) | 64 | 27690 | 34355 | 41889 | 2.08 | 2.58 |
+| stereo upmix (independent L/R noise) | 64 | 90181 | 105168 | 155834 | 6.76 | 7.89 |
+| stereo upmix (panned single source) | 64 | 41412 | 52860 | 73258 | 3.11 | 3.96 |
+| stereo upmix (time-offset source, v2 keep path) | 64 | 58411 | 66706 | 84629 | 4.38 | 5.00 |
+| stereo upmix subnormal input, no FTZ/DAZ | 64 | 46620 | 53751 | 61435 | 3.50 | 4.03 |
+| stereo upmix subnormal input, FTZ/DAZ on | 64 | 36031 | 43441 | 53331 | 2.70 | 3.26 |
+| upmix worst-case bound (39-src conv) | 64 | 89610 | 97885 | 120347 | 6.72 | 7.34 |
+## e B=128
+| stereo (upmix off) | 128 | 29715 | 37009 | 73949 | 1.11 | 1.39 |
+| stereo upmix (independent L/R noise) | 128 | 104975 | 131899 | 169650 | 3.94 | 4.95 |
+| stereo upmix (panned single source) | 128 | 48178 | 66696 | 209745 | 1.81 | 2.50 |
+| stereo upmix (time-offset source, v2 keep path) | 128 | 66219 | 77766 | 92284 | 2.48 | 2.92 |
+| stereo upmix subnormal input, no FTZ/DAZ | 128 | 52359 | 60383 | 70753 | 1.96 | 2.26 |
+| stereo upmix subnormal input, FTZ/DAZ on | 128 | 39275 | 47520 | 56847 | 1.47 | 1.78 |
+| upmix worst-case bound (39-src conv) | 128 | 98741 | 115547 | 129804 | 3.70 | 4.33 |
+## e B=256
+| stereo (upmix off) | 256 | 32912 | 47970 | 65494 | 0.62 | 0.90 |
+| stereo upmix (independent L/R noise) | 256 | 133996 | 175270 | 822618 | 2.51 | 3.29 |
+| stereo upmix (panned single source) | 256 | 63112 | 81313 | 106140 | 1.18 | 1.52 |
+| stereo upmix (time-offset source, v2 keep path) | 256 | 85831 | 121639 | 162466 | 1.61 | 2.28 |
+| stereo upmix subnormal input, no FTZ/DAZ | 256 | 69395 | 96942 | 147427 | 1.30 | 1.82 |
+| stereo upmix subnormal input, FTZ/DAZ on | 256 | 52283 | 70032 | 88597 | 0.98 | 1.31 |
+| upmix worst-case bound (39-src conv) | 256 | 120108 | 145013 | 276511 | 2.25 | 2.72 |
+## old B=64
+| stereo (upmix off) | 64 | 27147 | 34785 | 47700 | 2.04 | 2.61 |
+| stereo upmix (independent L/R noise) | 64 | 48041 | 55395 | 86533 | 3.60 | 4.15 |
+| stereo upmix (panned single source) | 64 | 39507 | 47640 | 64231 | 2.96 | 3.57 |
+| stereo upmix (time-offset source, v2 keep path) | 64 | 42850 | 50455 | 64471 | 3.21 | 3.78 |
+| stereo upmix subnormal input, no FTZ/DAZ | 64 | 46158 | 57718 | 75101 | 3.46 | 4.33 |
+| stereo upmix subnormal input, FTZ/DAZ on | 64 | 32987 | 39544 | 60434 | 2.47 | 2.97 |
+| upmix worst-case bound (39-src conv) | 64 | 90332 | 99036 | 118934 | 6.77 | 7.43 |
+## old B=128
+| stereo (upmix off) | 128 | 28896 | 34155 | 186541 | 1.08 | 1.28 |
+| stereo upmix (independent L/R noise) | 128 | 57468 | 66916 | 231145 | 2.16 | 2.51 |
+| stereo upmix (panned single source) | 128 | 44763 | 51787 | 68559 | 1.68 | 1.94 |
+| stereo upmix (time-offset source, v2 keep path) | 128 | 49258 | 56567 | 71675 | 1.85 | 2.12 |
+| stereo upmix subnormal input, no FTZ/DAZ | 128 | 52150 | 59502 | 97995 | 1.96 | 2.23 |
+| stereo upmix subnormal input, FTZ/DAZ on | 128 | 36068 | 42340 | 49554 | 1.35 | 1.59 |
+| upmix worst-case bound (39-src conv) | 128 | 99075 | 107082 | 132930 | 3.72 | 4.02 |
+## old B=256
+| stereo (upmix off) | 256 | 33418 | 39445 | 58060 | 0.63 | 0.74 |
+| stereo upmix (independent L/R noise) | 256 | 71605 | 92945 | 120647 | 1.34 | 1.74 |
+| stereo upmix (panned single source) | 256 | 57864 | 79380 | 212581 | 1.08 | 1.49 |
+| stereo upmix (time-offset source, v2 keep path) | 256 | 63286 | 74680 | 96251 | 1.19 | 1.40 |
+| stereo upmix subnormal input, no FTZ/DAZ | 256 | 66140 | 72957 | 85221 | 1.24 | 1.37 |
+| stereo upmix subnormal input, FTZ/DAZ on | 256 | 46500 | 79751 | 205557 | 0.87 | 1.50 |
+| upmix worst-case bound (39-src conv) | 256 | 118262 | 133521 | 156534 | 2.22 | 2.50 |
+## e B=64
+| stereo (upmix off) | 64 | 27837 | 33563 | 52378 | 2.09 | 2.52 |
+| stereo upmix (independent L/R noise) | 64 | 90723 | 112342 | 132499 | 6.80 | 8.43 |
+| stereo upmix (panned single source) | 64 | 42048 | 54393 | 69090 | 3.15 | 4.08 |
+| stereo upmix (time-offset source, v2 keep path) | 64 | 59289 | 68319 | 83667 | 4.45 | 5.12 |
+| stereo upmix subnormal input, no FTZ/DAZ | 64 | 46759 | 54562 | 66646 | 3.51 | 4.09 |
+| stereo upmix subnormal input, FTZ/DAZ on | 64 | 34553 | 41027 | 50165 | 2.59 | 3.08 |
+| upmix worst-case bound (39-src conv) | 64 | 91126 | 98536 | 115507 | 6.83 | 7.39 |
+## e B=128
+| stereo (upmix off) | 128 | 28976 | 34545 | 38903 | 1.09 | 1.30 |
+| stereo upmix (independent L/R noise) | 128 | 104169 | 120416 | 145805 | 3.91 | 4.52 |
+| stereo upmix (panned single source) | 128 | 48304 | 62658 | 75863 | 1.81 | 2.35 |
+| stereo upmix (time-offset source, v2 keep path) | 128 | 65892 | 75682 | 89538 | 2.47 | 2.84 |
+| stereo upmix subnormal input, no FTZ/DAZ | 128 | 53499 | 62258 | 110438 | 2.01 | 2.33 |
+| stereo upmix subnormal input, FTZ/DAZ on | 128 | 40424 | 48551 | 62618 | 1.52 | 1.82 |
+| upmix worst-case bound (39-src conv) | 128 | 98382 | 111159 | 128271 | 3.69 | 4.17 |
+## e B=256
+| stereo (upmix off) | 256 | 33482 | 40496 | 59492 | 0.63 | 0.76 |
+| stereo upmix (independent L/R noise) | 256 | 133649 | 216948 | 643992 | 2.51 | 4.07 |
+| stereo upmix (panned single source) | 256 | 64137 | 92134 | 101260 | 1.20 | 1.73 |
+| stereo upmix (time-offset source, v2 keep path) | 256 | 83773 | 101881 | 245532 | 1.57 | 1.91 |
+| stereo upmix subnormal input, no FTZ/DAZ | 256 | 67479 | 76063 | 98656 | 1.27 | 1.43 |
+| stereo upmix subnormal input, FTZ/DAZ on | 256 | 51656 | 59352 | 82416 | 0.97 | 1.11 |
+| upmix worst-case bound (39-src conv) | 256 | 116388 | 132239 | 152708 | 2.18 | 2.48 |
+## old B=64
+| stereo (upmix off) | 64 | 27156 | 34856 | 54372 | 2.04 | 2.61 |
+| stereo upmix (independent L/R noise) | 64 | 48955 | 70994 | 85952 | 3.67 | 5.32 |
+| stereo upmix (panned single source) | 64 | 39342 | 44814 | 77025 | 2.95 | 3.36 |
+| stereo upmix (time-offset source, v2 keep path) | 64 | 41824 | 59953 | 112031 | 3.14 | 4.50 |
+| stereo upmix subnormal input, no FTZ/DAZ | 64 | 43719 | 51848 | 84539 | 3.28 | 3.89 |
+| stereo upmix subnormal input, FTZ/DAZ on | 64 | 32480 | 38452 | 46097 | 2.44 | 2.88 |
+| upmix worst-case bound (39-src conv) | 64 | 91728 | 143200 | 267614 | 6.88 | 10.74 |
+## old B=128
+| stereo (upmix off) | 128 | 29864 | 34645 | 37140 | 1.12 | 1.30 |
+| stereo upmix (independent L/R noise) | 128 | 56658 | 74560 | 103445 | 2.12 | 2.80 |
+| stereo upmix (panned single source) | 128 | 44503 | 54993 | 87766 | 1.67 | 2.06 |
+| stereo upmix (time-offset source, v2 keep path) | 128 | 48597 | 68579 | 83798 | 1.82 | 2.57 |
+| stereo upmix subnormal input, no FTZ/DAZ | 128 | 50155 | 60384 | 212720 | 1.88 | 2.26 |
+| stereo upmix subnormal input, FTZ/DAZ on | 128 | 36490 | 46999 | 204695 | 1.37 | 1.76 |
+| upmix worst-case bound (39-src conv) | 128 | 99028 | 138200 | 265530 | 3.71 | 5.18 |
+## old B=256
+| stereo (upmix off) | 256 | 32898 | 40446 | 48691 | 0.62 | 0.76 |
+| stereo upmix (independent L/R noise) | 256 | 72012 | 88236 | 109146 | 1.35 | 1.65 |
+| stereo upmix (panned single source) | 256 | 57819 | 67768 | 90721 | 1.08 | 1.27 |
+| stereo upmix (time-offset source, v2 keep path) | 256 | 63906 | 78017 | 90861 | 1.20 | 1.46 |
+| stereo upmix subnormal input, no FTZ/DAZ | 256 | 66500 | 73558 | 84278 | 1.25 | 1.38 |
+| stereo upmix subnormal input, FTZ/DAZ on | 256 | 46164 | 52800 | 62417 | 0.87 | 0.99 |
+| upmix worst-case bound (39-src conv) | 256 | 117743 | 143099 | 185669 | 2.21 | 2.68 |
+## e B=64
+| stereo (upmix off) | 64 | 27372 | 33513 | 44504 | 2.05 | 2.51 |
+| stereo upmix (independent L/R noise) | 64 | 89229 | 101691 | 121519 | 6.69 | 7.63 |
+| stereo upmix (panned single source) | 64 | 40937 | 54833 | 69601 | 3.07 | 4.11 |
+| stereo upmix (time-offset source, v2 keep path) | 64 | 58476 | 67918 | 82525 | 4.39 | 5.09 |
+| stereo upmix subnormal input, no FTZ/DAZ | 64 | 46541 | 57619 | 79490 | 3.49 | 4.32 |
+| stereo upmix subnormal input, FTZ/DAZ on | 64 | 34004 | 41528 | 71635 | 2.55 | 3.11 |
+| upmix worst-case bound (39-src conv) | 64 | 89032 | 100719 | 121749 | 6.68 | 7.55 |
+## e B=128
+| stereo (upmix off) | 128 | 29616 | 35628 | 51036 | 1.11 | 1.34 |
+| stereo upmix (independent L/R noise) | 128 | 105240 | 141987 | 204095 | 3.95 | 5.32 |
+| stereo upmix (panned single source) | 128 | 48576 | 62447 | 79349 | 1.82 | 2.34 |
+| stereo upmix (time-offset source, v2 keep path) | 128 | 66251 | 84749 | 231536 | 2.48 | 3.18 |
+| stereo upmix subnormal input, no FTZ/DAZ | 128 | 53355 | 60534 | 73919 | 2.00 | 2.27 |
+| stereo upmix subnormal input, FTZ/DAZ on | 128 | 39974 | 47700 | 58179 | 1.50 | 1.79 |
+| upmix worst-case bound (39-src conv) | 128 | 102735 | 143570 | 177604 | 3.85 | 5.38 |
+## e B=256
+| stereo (upmix off) | 256 | 34155 | 55975 | 195418 | 0.64 | 1.05 |
+| stereo upmix (independent L/R noise) | 256 | 133098 | 162306 | 207671 | 2.50 | 3.04 |
+| stereo upmix (panned single source) | 256 | 64632 | 88486 | 119364 | 1.21 | 1.66 |
+| stereo upmix (time-offset source, v2 keep path) | 256 | 83897 | 95720 | 120527 | 1.57 | 1.79 |
+| stereo upmix subnormal input, no FTZ/DAZ | 256 | 66979 | 75432 | 84159 | 1.26 | 1.41 |
+| stereo upmix subnormal input, FTZ/DAZ on | 256 | 52075 | 59813 | 72547 | 0.98 | 1.12 |
+| upmix worst-case bound (39-src conv) | 256 | 119235 | 129393 | 150954 | 2.24 | 2.43 |

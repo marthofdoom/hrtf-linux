@@ -1,0 +1,8 @@
+binaural harmonic 180Hz az30 (keep exp)      | B64: keep 0.993 blk 1.00 part 0.000 flips 0 | B128: keep 1.000 blk 1.00 part 0.000 flips 0 | B256: keep 1.000 blk 1.00 part 0.005 flips 0
+binaural harmonic 180Hz az60 (keep exp)      | B64: keep 0.997 blk 1.00 part 0.083 flips 25 | B128: keep 1.000 blk 1.00 part 0.000 flips 0 | B256: keep 1.000 blk 1.00 part 0.010 flips 0
+binaural harmonic 180Hz az135 (keep exp)     | B64: keep 1.000 blk 1.00 part 0.000 flips 0 | B128: keep 1.000 blk 1.00 part 0.000 flips 0 | B256: keep 1.000 blk 1.00 part 0.019 flips 22
+binaural 1k sine az60 (keep exp)             | B64: keep 1.000 blk 1.00 part 0.000 flips 0 | B128: keep 1.000 blk 1.00 part 0.000 flips 0 | B256: keep 1.000 blk 1.00 part 0.000 flips 0
+steps pan90 over bed DAR 30                  | B64: keep 0.000 blk 0.00 part 0.000 flips 0 | B128: keep 0.000 blk 0.00 part 0.000 flips 0 | B256: keep 0.000 blk 0.00 part 0.000 flips 0
+steps pan90 over bed DAR 20                  | B64: keep 0.000 blk 0.00 part 0.000 flips 0 | B128: keep 0.000 blk 0.00 part 0.000 flips 0 | B256: keep 0.000 blk 0.00 part 0.000 flips 0
+steps pan90 over bed DAR 10                  | B64: keep 0.000 blk 0.00 part 0.000 flips 0 | B128: keep 0.000 blk 0.00 part 0.000 flips 0 | B256: keep 0.000 blk 0.00 part 0.000 flips 0
+reset() then stream == fresh renderer: true

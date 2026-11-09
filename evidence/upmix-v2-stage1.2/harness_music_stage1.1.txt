@@ -1,0 +1,9 @@
+harmonic centre                              | B64: keep 0.000 blk 0.00 part 0.000 flips 0 | B128: keep 0.000 blk 0.00 part 0.000 flips 0 | B256: keep 0.000 blk 0.00 part 0.000 flips 0
+harmonic pan25                               | B64: keep 0.000 blk 0.00 part 0.000 flips 0 | B128: keep 0.000 blk 0.00 part 0.000 flips 0 | B256: keep 0.000 blk 0.00 part 0.000 flips 0
+harmonic centre + wide pad -6dB              | B64: keep 0.000 blk 0.00 part 0.000 flips 0 | B128: keep 0.000 blk 0.00 part 0.000 flips 0 | B256: keep 0.000 blk 0.00 part 0.000 flips 0
+harmonic + chorus on R (keep expected)       | B64: keep 0.000 blk 0.00 part 0.000 flips 0 | B128: keep 0.000 blk 0.00 part 0.000 flips 0 | B256: keep 0.000 blk 0.00 part 0.000 flips 0
+sweep pan45                                  | B64: keep 0.000 blk 0.00 part 0.000 flips 0 | B128: keep 0.000 blk 0.00 part 0.000 flips 0 | B256: keep 0.000 blk 0.00 part 0.000 flips 0
+sweep pan45 + bed -10                        | B64: keep 0.000 blk 0.00 part 0.000 flips 0 | B128: keep 0.000 blk 0.00 part 0.000 flips 0 | B256: keep 0.000 blk 0.00 part 0.000 flips 0
+sweep binaural 60 (keep expected)            | B64: keep 0.640 blk 0.91 part 0.050 flips 31 | B128: keep 0.650 blk 0.88 part 0.059 flips 37 | B256: keep 0.679 blk 0.92 part 0.088 flips 58
+two pans -40/50                              | B64: keep 0.000 blk 0.00 part 0.000 flips 0 | B128: keep 0.000 blk 0.00 part 0.000 flips 0 | B256: keep 0.000 blk 0.00 part 0.000 flips 0
+two pans M/S widened x2                      | B64: keep 0.000 blk 0.00 part 0.000 flips 0 | B128: keep 0.000 blk 0.00 part 0.000 flips 0 | B256: keep 0.000 blk 0.00 part 0.000 flips 0

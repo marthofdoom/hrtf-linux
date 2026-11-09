@@ -1,0 +1,15 @@
+steps pan80 over bed DAR 30                  | B64: keep 0.000 blk 0.00 part 0.000 flips 0 | B128: keep 0.000 blk 0.00 part 0.000 flips 0 | B256: keep 0.000 blk 0.00 part 0.000 flips 0
+steps pan80 over bed DAR 20                  | B64: keep 0.000 blk 0.00 part 0.000 flips 0 | B128: keep 0.000 blk 0.00 part 0.000 flips 0 | B256: keep 0.000 blk 0.00 part 0.000 flips 0
+steps pan80 over bed DAR 10                  | B64: keep 0.000 blk 0.00 part 0.000 flips 0 | B128: keep 0.000 blk 0.00 part 0.000 flips 0 | B256: keep 0.000 blk 0.00 part 0.000 flips 0
+steps pan85 over bed DAR 30                  | B64: keep 0.000 blk 0.00 part 0.000 flips 0 | B128: keep 0.000 blk 0.00 part 0.000 flips 0 | B256: keep 0.000 blk 0.00 part 0.000 flips 0
+steps pan85 over bed DAR 20                  | B64: keep 0.000 blk 0.00 part 0.000 flips 0 | B128: keep 0.000 blk 0.00 part 0.000 flips 0 | B256: keep 0.000 blk 0.00 part 0.000 flips 0
+steps pan85 over bed DAR 10                  | B64: keep 0.000 blk 0.00 part 0.000 flips 0 | B128: keep 0.000 blk 0.00 part 0.000 flips 0 | B256: keep 0.000 blk 0.00 part 0.000 flips 0
+steps pan88 over bed DAR 30                  | B64: keep 0.000 blk 0.00 part 0.000 flips 0 | B128: keep 0.000 blk 0.00 part 0.000 flips 0 | B256: keep 0.000 blk 0.00 part 0.000 flips 0
+steps pan88 over bed DAR 20                  | B64: keep 0.000 blk 0.00 part 0.000 flips 0 | B128: keep 0.000 blk 0.00 part 0.000 flips 0 | B256: keep 0.000 blk 0.00 part 0.000 flips 0
+steps pan88 over bed DAR 10                  | B64: keep 0.000 blk 0.00 part 0.000 flips 0 | B128: keep 0.000 blk 0.00 part 0.000 flips 0 | B256: keep 0.000 blk 0.00 part 0.000 flips 0
+steps pan90 over bed DAR 30                  | B64: keep 0.000 blk 0.00 part 0.000 flips 0 | B128: keep 0.000 blk 0.00 part 0.000 flips 0 | B256: keep 0.000 blk 0.00 part 0.000 flips 0
+steps pan90 over bed DAR 20                  | B64: keep 0.000 blk 0.00 part 0.000 flips 0 | B128: keep 0.000 blk 0.00 part 0.000 flips 0 | B256: keep 0.000 blk 0.00 part 0.000 flips 0
+steps pan90 over bed DAR 10                  | B64: keep 0.000 blk 0.00 part 0.000 flips 0 | B128: keep 0.000 blk 0.00 part 0.000 flips 0 | B256: keep 0.000 blk 0.00 part 0.000 flips 0
+steps pan-90 over bed DAR 30                 | B64: keep 0.035 blk 0.04 part 0.004 flips 4 | B128: keep 0.001 blk 0.00 part 0.000 flips 2 | B256: keep 0.015 blk 0.02 part 0.002 flips 2
+steps pan-90 over bed DAR 20                 | B64: keep 0.036 blk 0.04 part 0.004 flips 4 | B128: keep 0.001 blk 0.00 part 0.000 flips 2 | B256: keep 0.015 blk 0.02 part 0.002 flips 2
+steps pan-90 over bed DAR 10                 | B64: keep 0.030 blk 0.03 part 0.003 flips 4 | B128: keep 0.000 blk 0.00 part 0.000 flips 0 | B256: keep 0.015 blk 0.02 part 0.002 flips 2

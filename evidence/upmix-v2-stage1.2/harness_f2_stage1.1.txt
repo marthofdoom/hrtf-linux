@@ -1,0 +1,16 @@
+bin steps 120 over pan-20 DAR 10: bin        | B64: keep 0.715 blk 0.94 part 0.074 flips 59 | B128: keep 0.853 blk 0.92 part 0.071 flips 69 | B256: keep 0.857 blk 0.83 part 0.090 flips 77
+  pan bed share kept                         | B64: keep 0.239 blk 0.94 part 0.074 flips 59 | B128: keep 0.326 blk 0.92 part 0.071 flips 69 | B256: keep 0.337 blk 0.83 part 0.090 flips 77
+bin steps 120 over pan-20 DAR 0: bin         | B64: keep 0.246 blk 0.18 part 0.018 flips 16 | B128: keep 0.150 blk 0.20 part 0.017 flips 12 | B256: keep 0.098 blk 0.10 part 0.009 flips 6
+  pan bed share kept                         | B64: keep 0.015 blk 0.18 part 0.018 flips 16 | B128: keep 0.015 blk 0.20 part 0.017 flips 12 | B256: keep 0.008 blk 0.10 part 0.009 flips 6
+bin steps 60 over pan-20 DAR 10: bin         | B64: keep 0.775 blk 0.92 part 0.080 flips 63 | B128: keep 0.829 blk 0.85 part 0.083 flips 72 | B256: keep 0.838 blk 0.82 part 0.096 flips 74
+  pan bed share kept                         | B64: keep 0.368 blk 0.92 part 0.080 flips 63 | B128: keep 0.509 blk 0.85 part 0.083 flips 72 | B256: keep 0.497 blk 0.82 part 0.096 flips 74
+bin steps 60 over pan-20 DAR 0: bin          | B64: keep 0.243 blk 0.15 part 0.023 flips 22 | B128: keep 0.221 blk 0.07 part 0.008 flips 8 | B256: keep 0.129 blk 0.06 part 0.004 flips 4
+  pan bed share kept                         | B64: keep 0.018 blk 0.15 part 0.023 flips 22 | B128: keep 0.006 blk 0.07 part 0.008 flips 8 | B256: keep 0.004 blk 0.06 part 0.004 flips 4
+bin steps 90 over pan30 DAR 10: bin          | B64: keep 0.845 blk 0.94 part 0.031 flips 24 | B128: keep 0.956 blk 0.94 part 0.029 flips 33 | B256: keep 0.967 blk 0.94 part 0.029 flips 32
+  pan bed share kept                         | B64: keep 0.626 blk 0.94 part 0.031 flips 24 | B128: keep 0.638 blk 0.94 part 0.029 flips 33 | B256: keep 0.671 blk 0.94 part 0.029 flips 32
+bin steps 90 over pan30 DAR 0: bin           | B64: keep 0.281 blk 0.66 part 0.104 flips 64 | B128: keep 0.291 blk 0.76 part 0.095 flips 52 | B256: keep 0.357 blk 0.78 part 0.105 flips 54
+  pan bed share kept                         | B64: keep 0.289 blk 0.66 part 0.104 flips 64 | B128: keep 0.296 blk 0.76 part 0.095 flips 52 | B256: keep 0.310 blk 0.78 part 0.105 flips 54
+bin steps -120 over pan0 DAR 10: bin         | B64: keep 0.730 blk 0.94 part 0.068 flips 58 | B128: keep 0.867 blk 0.94 part 0.081 flips 73 | B256: keep 0.860 blk 0.90 part 0.086 flips 75
+  pan bed share kept                         | B64: keep 0.268 blk 0.94 part 0.068 flips 58 | B128: keep 0.392 blk 0.94 part 0.081 flips 73 | B256: keep 0.385 blk 0.90 part 0.086 flips 75
+bin steps -120 over pan0 DAR 0: bin          | B64: keep 0.247 blk 0.17 part 0.018 flips 16 | B128: keep 0.155 blk 0.26 part 0.020 flips 14 | B256: keep 0.099 blk 0.15 part 0.013 flips 8
+  pan bed share kept                         | B64: keep 0.014 blk 0.17 part 0.018 flips 16 | B128: keep 0.022 blk 0.26 part 0.020 flips 14 | B256: keep 0.011 blk 0.15 part 0.013 flips 8

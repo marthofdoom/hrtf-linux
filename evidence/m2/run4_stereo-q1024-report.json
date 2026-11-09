@@ -1,0 +1,18 @@
+{
+ "input": "/tmp/claude-1000/-mnt-gaming-modlists-Projects-hrtf-linux/e3d0b03b-e7c7-40c7-b08c-d8115cf1526c/scratchpad/m2/run4/stereo.wav",
+ "rate": 48000,
+ "rec_frames": 570368,
+ "rows_mapped": 480000,
+ "monitor_discontinuities": 0,
+ "alignment": "monitor-anchors",
+ "added_latency_samples": 0,
+ "rows_compared": 480000,
+ "null_residual_db_re_peak": -400.0,
+ "bit_exact_vs_render": true,
+ "level_L_vs_render_db": 0.0,
+ "level_L_vs_plain_db": -0.862,
+ "level_R_vs_render_db": 0.0,
+ "level_R_vs_plain_db": -0.932,
+ "output_peak_dbfs": -8.26,
+ "pass": true
+}

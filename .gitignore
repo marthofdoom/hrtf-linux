@@ -1,0 +1,5 @@
+target/
+*.wav
+!data/**/*.wav
+evidence/*.wav
+dist/

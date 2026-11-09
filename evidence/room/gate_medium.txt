@@ -1,0 +1,19 @@
+FAIL pan_cp_lin_az+60/s: SD 0.36 -> 1.65
+FAIL pan_cp_lin_az+75/s: SD 0.38 -> 1.59
+FAIL pan_cp_lin_az-60/s: SD 0.36 -> 1.68
+FAIL pan_cp_sin_az+60/s: gc 20.0 -> 25.0
+FAIL pan_cp_sin_az+75/s: gc 10.0 -> 15.0
+FAIL pan_lin_az+30/s: gc 5.0 -> 10.0
+FAIL pan_lin_az+60/s: gc 10.0 -> 15.0
+FAIL pan_lin_az+75/s: gc 5.0 -> 15.0
+FAIL proxy_az+150_el+0/s: gc 11.2 -> 22.3
+FAIL proxy_oal_basic_az+150/s: gc 85.0 -> 90.0
+FAIL uhj_az+45/s: gc 10.0 -> 47.7
+FAIL mix_pan45_bin150_amb/pan: gc 5.0 -> 47.7
+FAIL mix_pan-30_pan60_amb/panB: gc 31.5 -> 76.1
+FAIL mix_pan-30_pan60_amb/panB: new front/back flip
+FAIL mix_bin120_bin-60_amb/binB: gc 5.0 -> 25.0
+FAIL mix_pan-60_dpl2rear_amb/pan: gc 35.5 -> 49.9
+FAIL move_bin_circle/s: gc 1.8 -> 8.6
+FAIL v2_panlo_binhi/bin: SD 23.69 -> 30.04
+gate: 18 failure(s) (upmix_on_room_medium vs upmix_on_room_off)

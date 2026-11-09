@@ -1,0 +1,22 @@
+pan0 1 refl 3ms az-30 -6dB                   | B64: keep 0.000 blk 0.00 part 0.000 flips 0 | B128: keep 0.000 blk 0.00 part 0.000 flips 0 | B256: keep 0.000 blk 0.00 part 0.000 flips 0
+pan0 1 refl 3ms az-30 -6dB + tail DRR 10     | B64: keep 0.000 blk 0.00 part 0.000 flips 0 | B128: keep 0.000 blk 0.00 part 0.000 flips 0 | B256: keep 0.000 blk 0.00 part 0.000 flips 0
+pan0 1 refl 3ms az-30 -6dB + tail DRR 0      | B64: keep 0.000 blk 0.00 part 0.000 flips 0 | B128: keep 0.000 blk 0.00 part 0.000 flips 0 | B256: keep 0.000 blk 0.00 part 0.000 flips 0
+pan45 1 refl 3ms az-30 -6dB                  | B64: keep 0.000 blk 0.00 part 0.000 flips 0 | B128: keep 0.000 blk 0.00 part 0.000 flips 0 | B256: keep 0.000 blk 0.00 part 0.000 flips 0
+pan45 1 refl 3ms az-30 -6dB + tail DRR 10    | B64: keep 0.000 blk 0.00 part 0.000 flips 0 | B128: keep 0.000 blk 0.00 part 0.000 flips 0 | B256: keep 0.000 blk 0.00 part 0.000 flips 0
+pan45 1 refl 3ms az-30 -6dB + tail DRR 0     | B64: keep 0.000 blk 0.00 part 0.000 flips 0 | B128: keep 0.000 blk 0.00 part 0.000 flips 0 | B256: keep 0.000 blk 0.00 part 0.000 flips 0
+pan0 3 refl 2/5/9ms                          | B64: keep 0.000 blk 0.00 part 0.000 flips 0 | B128: keep 0.000 blk 0.00 part 0.000 flips 0 | B256: keep 0.000 blk 0.00 part 0.000 flips 0
+pan0 3 refl 2/5/9ms + tail DRR 10            | B64: keep 0.000 blk 0.00 part 0.000 flips 0 | B128: keep 0.000 blk 0.00 part 0.000 flips 0 | B256: keep 0.000 blk 0.00 part 0.000 flips 0
+pan0 3 refl 2/5/9ms + tail DRR 0             | B64: keep 0.000 blk 0.00 part 0.000 flips 0 | B128: keep 0.000 blk 0.00 part 0.000 flips 0 | B256: keep 0.000 blk 0.00 part 0.000 flips 0
+pan45 3 refl 2/5/9ms                         | B64: keep 0.000 blk 0.00 part 0.000 flips 0 | B128: keep 0.000 blk 0.00 part 0.000 flips 0 | B256: keep 0.000 blk 0.00 part 0.000 flips 0
+pan45 3 refl 2/5/9ms + tail DRR 10           | B64: keep 0.000 blk 0.00 part 0.000 flips 0 | B128: keep 0.000 blk 0.00 part 0.000 flips 0 | B256: keep 0.000 blk 0.00 part 0.000 flips 0
+pan45 3 refl 2/5/9ms + tail DRR 0            | B64: keep 0.036 blk 0.11 part 0.011 flips 4 | B128: keep 0.034 blk 0.13 part 0.032 flips 16 | B256: keep 0.101 blk 0.26 part 0.034 flips 16
+pan0 1 refl 1ms az+80 -3dB                   | B64: keep 0.000 blk 0.00 part 0.000 flips 0 | B128: keep 0.000 blk 0.00 part 0.000 flips 0 | B256: keep 0.311 blk 1.00 part 0.007 flips 3
+pan0 1 refl 1ms az+80 -3dB + tail DRR 10     | B64: keep 0.000 blk 0.00 part 0.000 flips 0 | B128: keep 0.261 blk 1.00 part 0.006 flips 3 | B256: keep 0.603 blk 1.00 part 0.007 flips 3
+pan0 1 refl 1ms az+80 -3dB + tail DRR 0      | B64: keep 0.155 blk 0.35 part 0.024 flips 8 | B128: keep 0.318 blk 0.80 part 0.048 flips 24 | B256: keep 0.377 blk 0.86 part 0.031 flips 14
+pan45 1 refl 1ms az+80 -3dB                  | B64: keep 0.000 blk 0.00 part 0.000 flips 0 | B128: keep 0.000 blk 0.00 part 0.000 flips 0 | B256: keep 0.000 blk 0.00 part 0.000 flips 0
+pan45 1 refl 1ms az+80 -3dB + tail DRR 10    | B64: keep 0.000 blk 0.00 part 0.000 flips 0 | B128: keep 0.000 blk 0.00 part 0.000 flips 0 | B256: keep 0.000 blk 0.00 part 0.000 flips 0
+pan45 1 refl 1ms az+80 -3dB + tail DRR 0     | B64: keep 0.063 blk 0.22 part 0.028 flips 14 | B128: keep 0.176 blk 0.49 part 0.020 flips 10 | B256: keep 0.351 blk 0.88 part 0.056 flips 26
+pan0 + L/R ER taps g0.3                      | B64: keep 0.000 blk 0.00 part 0.000 flips 0 | B128: keep 0.000 blk 0.00 part 0.000 flips 0 | B256: keep 0.000 blk 0.00 part 0.000 flips 0
+pan0 + L/R ER taps g0.5                      | B64: keep 0.000 blk 0.00 part 0.000 flips 0 | B128: keep 0.000 blk 0.00 part 0.000 flips 0 | B256: keep 0.000 blk 0.00 part 0.000 flips 0
+pan30 + L/R ER taps g0.3                     | B64: keep 0.000 blk 0.00 part 0.000 flips 0 | B128: keep 0.000 blk 0.00 part 0.000 flips 0 | B256: keep 0.000 blk 0.00 part 0.000 flips 0
+pan30 + L/R ER taps g0.5                     | B64: keep 0.000 blk 0.00 part 0.000 flips 0 | B128: keep 0.000 blk 0.00 part 0.000 flips 0 | B256: keep 0.000 blk 0.00 part 0.000 flips 0

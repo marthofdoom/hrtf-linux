@@ -1,0 +1,20 @@
+LINE A (try first, no GameMode). Paste the whole line into the Steam shortcut's Launch Options:
+
+STEAM_COMPAT_MOUNTS="/home/marth/.var/app/com.valvesoftware.Steam/.local/share/Steam:/mnt/Steam-SSD:/mnt/gaming/Steam:/mnt/steam:/mnt/locker/wabbajack/downloads/lorerim" DISABLE_VK_LAYER_VALVE_steam_overlay_1=1 PULSE_LATENCY_MSEC=60 PROTON_ENABLE_WAYLAND=1 USVFS_CONFIG=Z:/mnt/gaming/modlists/Projects/Linux-Storage-DLL/usvfs-lorerim.ini /home/marth/.local/bin/hrtfctl run --no-inherit-lease -- %command%
+
+
+LINE B (only if A launches; GameMode on the game only):
+
+STEAM_COMPAT_MOUNTS="/home/marth/.var/app/com.valvesoftware.Steam/.local/share/Steam:/mnt/Steam-SSD:/mnt/gaming/Steam:/mnt/steam:/mnt/locker/wabbajack/downloads/lorerim" DISABLE_VK_LAYER_VALVE_steam_overlay_1=1 PULSE_LATENCY_MSEC=60 PROTON_ENABLE_WAYLAND=1 USVFS_CONFIG=Z:/mnt/gaming/modlists/Projects/Linux-Storage-DLL/usvfs-lorerim.ini /home/marth/.local/bin/hrtfctl run --no-inherit-lease -- env LD_PRELOAD="/usr/\$LIB/libgamemodeauto.so.0" %command%
+
+
+After launching, look at the last lines of ~/.local/state/hrtf-linux/run.log
+
+
+LINE C (wrapper + logging):
+
+STEAM_COMPAT_MOUNTS="/home/marth/.var/app/com.valvesoftware.Steam/.local/share/Steam:/mnt/Steam-SSD:/mnt/gaming/Steam:/mnt/steam:/mnt/locker/wabbajack/downloads/lorerim" PROTON_LOG=1 STEAM_LINUX_RUNTIME_LOG=1 STEAM_LINUX_RUNTIME_VERBOSE=1 DISABLE_VK_LAYER_VALVE_steam_overlay_1=1 PULSE_LATENCY_MSEC=60 PROTON_ENABLE_WAYLAND=1 USVFS_CONFIG=Z:/mnt/gaming/modlists/Projects/Linux-Storage-DLL/usvfs-lorerim.ini /home/marth/.local/bin/hrtfctl run --no-inherit-lease -- %command% > /tmp/hrtf-launch-C.log 2>&1
+
+LINE D (no wrapper, same logging = baseline):
+
+STEAM_COMPAT_MOUNTS="/home/marth/.var/app/com.valvesoftware.Steam/.local/share/Steam:/mnt/Steam-SSD:/mnt/gaming/Steam:/mnt/steam:/mnt/locker/wabbajack/downloads/lorerim" PROTON_LOG=1 STEAM_LINUX_RUNTIME_LOG=1 STEAM_LINUX_RUNTIME_VERBOSE=1 DISABLE_VK_LAYER_VALVE_steam_overlay_1=1 PULSE_LATENCY_MSEC=60 PROTON_ENABLE_WAYLAND=1 USVFS_CONFIG=Z:/mnt/gaming/modlists/Projects/Linux-Storage-DLL/usvfs-lorerim.ini %command% > /tmp/hrtf-launch-D.log 2>&1

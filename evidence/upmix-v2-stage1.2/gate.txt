@@ -1,0 +1,60 @@
+== gate B=64 vs relocate
+FAIL uhj_az+0/s: SD 2.58 -> 4.13
+FAIL uhj_az+90/s: gc 20.0 -> 98.6
+FAIL uhj_az+90/s: SD 3.46 -> 4.96
+FAIL uhj_az+135/s: gc 43.4 -> 97.1
+FAIL uhj_az-90/s: gc 30.5 -> 57.2
+FAIL uhj_az-90/s: SD 3.21 -> 4.96
+FAIL uhj_az-135/s: gc 43.7 -> 61.1
+FAIL dpl2_az+110/s: gc 31.0 -> 109.9
+FAIL dpl2_az-110/s: gc 31.0 -> 41.5
+FAIL move_uhj_circle/s: gc 40.7 -> 62.6
+FAIL v2_bin60_rev_drr+5/s: gc 37.7 -> 45.5
+FAIL v2_bin60_rev_drr+5/s: new front/back flip
+FAIL v2_bin60_rev_drr-10/s: gc 49.9 -> 145.5
+FAIL v2_binlo_panhi/bin: gc 43.4 -> 65.8
+FAIL v2_binlo_panhi/pan: gc 104.1 -> 124.4
+gate: 15 failure(s) (upmix_on vs upmix_on)
+== vs stage1.1
+gate: 0 failure(s) (upmix_on vs upmix_on)
+== vs 2026-11-03 baseline (classes 1-6)
+gate: 10 failure(s) (upmix_on vs upmix_on)
+== gate B=128 vs relocate
+FAIL uhj_az+0/s: SD 2.58 -> 4.13
+FAIL uhj_az+90/s: gc 20.0 -> 98.6
+FAIL uhj_az+90/s: SD 3.46 -> 4.96
+FAIL uhj_az+135/s: gc 43.4 -> 97.1
+FAIL uhj_az-90/s: gc 30.5 -> 57.2
+FAIL uhj_az-90/s: SD 3.21 -> 4.96
+FAIL uhj_az-135/s: gc 43.7 -> 61.1
+FAIL dpl2_az+110/s: gc 31.0 -> 109.9
+FAIL dpl2_az-110/s: gc 31.0 -> 109.9
+FAIL move_uhj_circle/s: gc 40.7 -> 62.6
+FAIL v2_bin60_rev_drr+5/s: gc 37.7 -> 45.5
+FAIL v2_bin60_rev_drr+5/s: new front/back flip
+FAIL v2_binlo_panhi/bin: gc 43.4 -> 63.1
+gate: 13 failure(s) (upmix_on vs upmix_on)
+== vs stage1.1
+gate: 0 failure(s) (upmix_on vs upmix_on)
+== vs 2026-11-03 baseline (classes 1-6)
+gate: 10 failure(s) (upmix_on vs upmix_on)
+== gate B=256 vs relocate
+FAIL uhj_az+0/s: SD 2.58 -> 4.13
+FAIL uhj_az+90/s: gc 20.0 -> 98.6
+FAIL uhj_az+90/s: SD 3.46 -> 4.96
+FAIL uhj_az+135/s: gc 43.4 -> 97.1
+FAIL uhj_az-90/s: gc 30.5 -> 57.2
+FAIL uhj_az-90/s: SD 3.21 -> 4.96
+FAIL uhj_az-135/s: gc 43.7 -> 61.1
+FAIL dpl2_az+110/s: gc 31.0 -> 41.5
+FAIL dpl2_az-110/s: gc 31.0 -> 109.9
+FAIL dpl2_az+145/s: gc 50.7 -> 88.1
+FAIL move_uhj_circle/s: gc 40.7 -> 61.6
+FAIL v2_bin60_rev_drr+5/s: gc 37.7 -> 45.5
+FAIL v2_bin60_rev_drr+5/s: new front/back flip
+FAIL v2_binlo_panhi/bin: gc 43.4 -> 63.1
+gate: 14 failure(s) (upmix_on vs upmix_on)
+== vs stage1.1
+gate: 0 failure(s) (upmix_on vs upmix_on)
+== vs 2026-11-03 baseline (classes 1-6)
+gate: 12 failure(s) (upmix_on vs upmix_on)

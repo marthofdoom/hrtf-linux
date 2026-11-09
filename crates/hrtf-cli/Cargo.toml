@@ -1,0 +1,20 @@
+[package]
+name = "hrtf-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "hrtfctl"
+path = "src/main.rs"
+
+[dependencies]
+hound = "3"
+realfft = "3"
+# MIT OR Apache-2.0; parser only (same as hrtf-pw). `hrtfctl routing print`.
+toml = { version = "0.8", default-features = false, features = ["parse"] }
+hrtf-core = { path = "../hrtf-core" }
+
+[dev-dependencies]
+# Tests only: the node's own config parser must accept what `fit` writes (and agree with fit's view).
+hrtf-pw = { path = "../hrtf-pw" }

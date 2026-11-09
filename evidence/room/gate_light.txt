@@ -1,0 +1,8 @@
+FAIL pan_cp_sin_az+75/s: gc 10.0 -> 15.0
+FAIL pan_lin_az+60/s: gc 10.0 -> 15.0
+FAIL proxy_az+150_el+0/s: gc 11.2 -> 22.3
+FAIL proxy_oal_basic_az+150/s: gc 85.0 -> 90.0
+FAIL mix_bin120_bin-60_amb/binB: gc 5.0 -> 25.0
+FAIL mix_pan-60_dpl2rear_amb/pan: gc 35.5 -> 49.9
+FAIL v2_panlo_binhi/bin: SD 23.69 -> 26.45
+gate: 7 failure(s) (upmix_on_room_light vs upmix_on_room_off)

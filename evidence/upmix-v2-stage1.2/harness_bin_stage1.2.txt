@@ -1,0 +1,34 @@
+KEMAR bin 10                                 | B64: keep 1.000 blk 1.00 part 0.000 flips 0 | B128: keep 1.000 blk 1.00 part 0.000 flips 0 | B256: keep 1.000 blk 1.00 part 0.000 flips 0
+KEMAR bin 10 R ear +8 smp                    | B64: keep 1.000 blk 1.00 part 0.000 flips 0 | B128: keep 1.000 blk 1.00 part 0.000 flips 0 | B256: keep 1.000 blk 1.00 part 0.000 flips 0
+KEMAR bin 10 R ear +24 smp                   | B64: keep 0.999 blk 1.00 part 0.004 flips 2 | B128: keep 1.000 blk 1.00 part 0.000 flips 0 | B256: keep 1.000 blk 1.00 part 0.000 flips 0
+KEMAR bin 30                                 | B64: keep 1.000 blk 1.00 part 0.000 flips 0 | B128: keep 1.000 blk 1.00 part 0.000 flips 0 | B256: keep 1.000 blk 1.00 part 0.000 flips 0
+KEMAR bin 30 R ear +8 smp                    | B64: keep 0.980 blk 1.00 part 0.006 flips 3 | B128: keep 1.000 blk 1.00 part 0.000 flips 0 | B256: keep 1.000 blk 1.00 part 0.000 flips 0
+KEMAR bin 30 R ear +24 smp                   | B64: keep 0.963 blk 1.00 part 0.007 flips 4 | B128: keep 1.000 blk 1.00 part 0.000 flips 0 | B256: keep 1.000 blk 1.00 part 0.000 flips 0
+KEMAR bin 60                                 | B64: keep 1.000 blk 1.00 part 0.000 flips 0 | B128: keep 1.000 blk 1.00 part 0.000 flips 0 | B256: keep 1.000 blk 1.00 part 0.000 flips 0
+KEMAR bin 60 R ear +8 smp                    | B64: keep 1.000 blk 1.00 part 0.000 flips 0 | B128: keep 1.000 blk 1.00 part 0.000 flips 0 | B256: keep 1.000 blk 1.00 part 0.000 flips 0
+KEMAR bin 60 R ear +24 smp                   | B64: keep 1.000 blk 1.00 part 0.000 flips 0 | B128: keep 1.000 blk 1.00 part 0.000 flips 0 | B256: keep 1.000 blk 1.00 part 0.000 flips 0
+KEMAR bin 90                                 | B64: keep 1.000 blk 1.00 part 0.000 flips 0 | B128: keep 1.000 blk 1.00 part 0.000 flips 0 | B256: keep 1.000 blk 1.00 part 0.000 flips 0
+KEMAR bin 90 R ear +8 smp                    | B64: keep 1.000 blk 1.00 part 0.000 flips 0 | B128: keep 1.000 blk 1.00 part 0.000 flips 0 | B256: keep 1.000 blk 1.00 part 0.000 flips 0
+KEMAR bin 90 R ear +24 smp                   | B64: keep 0.844 blk 1.00 part 0.000 flips 0 | B128: keep 1.000 blk 1.00 part 0.000 flips 0 | B256: keep 1.000 blk 1.00 part 0.000 flips 0
+KEMAR bin 135                                | B64: keep 0.946 blk 1.00 part 0.000 flips 0 | B128: keep 1.000 blk 1.00 part 0.000 flips 0 | B256: keep 1.000 blk 1.00 part 0.000 flips 0
+KEMAR bin 135 R ear +8 smp                   | B64: keep 1.000 blk 1.00 part 0.000 flips 0 | B128: keep 1.000 blk 1.00 part 0.000 flips 0 | B256: keep 1.000 blk 1.00 part 0.000 flips 0
+KEMAR bin 135 R ear +24 smp                  | B64: keep 1.000 blk 1.00 part 0.000 flips 0 | B128: keep 1.000 blk 1.00 part 0.000 flips 0 | B256: keep 1.000 blk 1.00 part 0.000 flips 0
+KEMAR bin -120                               | B64: keep 1.000 blk 1.00 part 0.000 flips 0 | B128: keep 1.000 blk 1.00 part 0.000 flips 0 | B256: keep 1.000 blk 1.00 part 0.000 flips 0
+KEMAR bin -120 R ear +8 smp                  | B64: keep 1.000 blk 1.00 part 0.000 flips 0 | B128: keep 1.000 blk 1.00 part 0.000 flips 0 | B256: keep 1.000 blk 1.00 part 0.000 flips 0
+KEMAR bin -120 R ear +24 smp                 | B64: keep 1.000 blk 1.00 part 0.000 flips 0 | B128: keep 1.000 blk 1.00 part 0.000 flips 0 | B256: keep 1.000 blk 1.00 part 0.000 flips 0
+sphere head az 5 (ITD 2 smp)                 | B64: keep 0.471 blk 1.00 part 0.002 flips 1 | B128: keep 0.521 blk 1.00 part 0.002 flips 1 | B256: keep 0.563 blk 1.00 part 0.000 flips 0
+sphere head az 5 + bed DRR0                  | B64: keep 0.333 blk 1.00 part 0.004 flips 2 | B128: keep 0.365 blk 1.00 part 0.000 flips 0 | B256: keep 0.345 blk 1.00 part 0.000 flips 0
+sphere head az 15 (ITD 6 smp)                | B64: keep 1.000 blk 1.00 part 0.000 flips 0 | B128: keep 1.000 blk 1.00 part 0.000 flips 0 | B256: keep 1.000 blk 1.00 part 0.000 flips 0
+sphere head az 15 + bed DRR0                 | B64: keep 0.355 blk 1.00 part 0.000 flips 0 | B128: keep 0.384 blk 1.00 part 0.000 flips 0 | B256: keep 0.368 blk 1.00 part 0.004 flips 2
+sphere head az 30 (ITD 13 smp)               | B64: keep 1.000 blk 1.00 part 0.000 flips 0 | B128: keep 1.000 blk 1.00 part 0.000 flips 0 | B256: keep 1.000 blk 1.00 part 0.000 flips 0
+sphere head az 30 + bed DRR0                 | B64: keep 0.956 blk 1.00 part 0.008 flips 4 | B128: keep 0.962 blk 1.00 part 0.004 flips 2 | B256: keep 0.966 blk 1.00 part 0.016 flips 7
+sphere head az 60 (ITD 23 smp)               | B64: keep 1.000 blk 1.00 part 0.000 flips 0 | B128: keep 1.000 blk 1.00 part 0.000 flips 0 | B256: keep 1.000 blk 1.00 part 0.000 flips 0
+sphere head az 60 + bed DRR0                 | B64: keep 0.839 blk 1.00 part 0.038 flips 21 | B128: keep 0.836 blk 1.00 part 0.024 flips 13 | B256: keep 0.883 blk 1.00 part 0.057 flips 28
+sphere head az 90 (ITD 31 smp)               | B64: keep 1.000 blk 1.00 part 0.000 flips 0 | B128: keep 1.000 blk 1.00 part 0.000 flips 0 | B256: keep 1.000 blk 1.00 part 0.000 flips 0
+sphere head az 90 + bed DRR0                 | B64: keep 0.949 blk 1.00 part 0.046 flips 23 | B128: keep 0.892 blk 1.00 part 0.058 flips 27 | B256: keep 0.906 blk 1.00 part 0.053 flips 25
+bin steps 120 over pan-20 DAR 99             | B64: keep 0.998 blk 0.94 part 0.002 flips 10 | B128: keep 1.000 blk 0.94 part 0.000 flips 8 | B256: keep 1.000 blk 0.94 part 0.000 flips 8
+  (pan bed share kept)                       | B64: keep 0.903 blk 0.94 part 0.002 flips 10 | B128: keep 0.942 blk 0.94 part 0.000 flips 8 | B256: keep 0.942 blk 0.94 part 0.000 flips 8
+bin steps 120 over pan-20 DAR 10             | B64: keep 0.690 blk 0.42 part 0.081 flips 64 | B128: keep 0.850 blk 0.43 part 0.077 flips 74 | B256: keep 0.857 blk 0.45 part 0.094 flips 80
+  (pan bed share kept)                       | B64: keep 0.138 blk 0.42 part 0.081 flips 64 | B128: keep 0.208 blk 0.43 part 0.077 flips 74 | B256: keep 0.246 blk 0.45 part 0.094 flips 80
+bin steps 120 over pan-20 DAR 0              | B64: keep 0.212 blk 0.17 part 0.018 flips 16 | B128: keep 0.134 blk 0.20 part 0.017 flips 12 | B256: keep 0.084 blk 0.10 part 0.009 flips 6
+  (pan bed share kept)                       | B64: keep 0.014 blk 0.17 part 0.018 flips 16 | B128: keep 0.014 blk 0.20 part 0.017 flips 12 | B256: keep 0.007 blk 0.10 part 0.009 flips 6

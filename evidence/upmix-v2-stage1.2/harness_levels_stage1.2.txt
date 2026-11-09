@@ -1,0 +1,30 @@
+B64 white uncorr       auto +0.77 reloc +0.77 dB vs passthrough; auto w mean 0.00; finite true
+B64 pink uncorr        auto +0.17 reloc +0.17 dB vs passthrough; auto w mean 0.00; finite true
+B64 mono pink          auto -0.09 reloc -0.09 dB vs passthrough; auto w mean 0.00; finite true
+B64 anti-phase         auto +0.00 reloc +0.19 dB vs passthrough; auto w mean 1.00; finite true
+B64 tones mono         auto -1.70 reloc -1.70 dB vs passthrough; auto w mean 0.00; finite true
+B64 tones L only       auto -0.09 reloc -0.09 dB vs passthrough; auto w mean 0.00; finite true
+B64 pan30+bed DAR0     auto -0.18 reloc -0.18 dB vs passthrough; auto w mean 0.00; finite true
+B64 bin60              auto +0.00 reloc -0.28 dB vs passthrough; auto w mean 1.00; finite true
+B64 bin60 + bed DRR0   auto +0.06 reloc -0.16 dB vs passthrough; auto w mean 0.54; finite true
+B64 zeros              auto +0.00 reloc +0.00 dB vs passthrough; auto w mean 0.00; finite true
+B128 white uncorr       auto +0.69 reloc +0.69 dB vs passthrough; auto w mean 0.00; finite true
+B128 pink uncorr        auto -0.02 reloc -0.02 dB vs passthrough; auto w mean 0.00; finite true
+B128 mono pink          auto -0.09 reloc -0.09 dB vs passthrough; auto w mean 0.00; finite true
+B128 anti-phase         auto +0.00 reloc +0.19 dB vs passthrough; auto w mean 1.00; finite true
+B128 tones mono         auto -1.70 reloc -1.70 dB vs passthrough; auto w mean 0.00; finite true
+B128 tones L only       auto -0.09 reloc -0.09 dB vs passthrough; auto w mean 0.00; finite true
+B128 pan30+bed DAR0     auto -0.27 reloc -0.27 dB vs passthrough; auto w mean 0.00; finite true
+B128 bin60              auto +0.00 reloc -0.31 dB vs passthrough; auto w mean 1.00; finite true
+B128 bin60 + bed DRR0   auto -0.14 reloc -0.19 dB vs passthrough; auto w mean 0.52; finite true
+B128 zeros              auto +0.00 reloc +0.00 dB vs passthrough; auto w mean 0.00; finite true
+B256 white uncorr       auto +0.71 reloc +0.71 dB vs passthrough; auto w mean 0.00; finite true
+B256 pink uncorr        auto -0.05 reloc -0.05 dB vs passthrough; auto w mean 0.00; finite true
+B256 mono pink          auto -0.09 reloc -0.09 dB vs passthrough; auto w mean 0.00; finite true
+B256 anti-phase         auto +0.00 reloc +0.19 dB vs passthrough; auto w mean 1.00; finite true
+B256 tones mono         auto -1.70 reloc -1.70 dB vs passthrough; auto w mean 0.00; finite true
+B256 tones L only       auto -0.09 reloc -0.09 dB vs passthrough; auto w mean 0.00; finite true
+B256 pan30+bed DAR0     auto -0.27 reloc -0.27 dB vs passthrough; auto w mean 0.00; finite true
+B256 bin60              auto +0.00 reloc -0.32 dB vs passthrough; auto w mean 1.00; finite true
+B256 bin60 + bed DRR0   auto -0.12 reloc -0.20 dB vs passthrough; auto w mean 0.53; finite true
+B256 zeros              auto +0.00 reloc +0.00 dB vs passthrough; auto w mean 0.00; finite true

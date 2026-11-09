@@ -1,0 +1,31 @@
+# hrtf-linux systemd --user unit TEMPLATE (not installed automatically).
+#
+# Install:
+#   mkdir -p ~/.config/systemd/user
+#   cp templates/hrtf-linux.service ~/.config/systemd/user/
+#   systemctl --user daemon-reload
+#
+# There is deliberately no [Install] section: the service is not auto-started.
+# `hrtfctl on` starts it explicitly (and makes the node the default sink),
+# `hrtfctl off` restores the previous default sink and stops it.
+#
+# `--target @previous` makes the node's output follow the sink that was the
+# default before `hrtfctl on` was run.
+#
+# `hrtfctl run -- %command%` (Steam launch option) does NOT use this unit: it starts a transient
+# `systemd-run --user` unit hrtf-linux-<pid> with `--exit-when-idle` (D-050).
+#
+# Adjust the paths below if hrtf-pw / hrtf.toml live elsewhere.
+
+[Unit]
+Description=hrtf-linux binaural (HRTF) renderer node
+After=pipewire.service wireplumber.service
+BindsTo=pipewire.service
+PartOf=pipewire.service
+
+[Service]
+Type=simple
+ExecStart=%h/.local/bin/hrtf-pw --config %h/.config/hrtf-linux/hrtf.toml --target @previous
+Restart=on-failure
+RestartSec=1
+# No Nice=/LimitRTPRIO= needed: PipeWire's RT module promotes the data thread.

@@ -1,0 +1,1 @@
+soak q=256: 600s, process CPU 2.662 % of one core (utime+stime, all threads)

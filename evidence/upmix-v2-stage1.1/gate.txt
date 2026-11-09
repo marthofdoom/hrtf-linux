@@ -1,0 +1,37 @@
+== gate B=64 vs relocate
+FAIL v2_bin60_rev_drr+5/s: gc 37.7 -> 45.5
+FAIL v2_bin60_rev_drr+5/s: new front/back flip
+FAIL v2_bin60_rev_drr-10/s: gc 49.9 -> 145.5
+FAIL v2_binlo_panhi/bin: gc 43.4 -> 65.8
+FAIL v2_binlo_panhi/pan: gc 104.1 -> 124.4
+gate: 15 failure(s) (upmix_on vs upmix_on)
+== vs stage1
+FAIL uhj_az+0/s: gc 90.0 -> 98.6
+FAIL uhj_az+0/s: new front/back flip
+FAIL v2_bin60_rev_drr+0/s: gc 39.7 -> 54.6
+FAIL v2_bin60_rev_drr-10/s: gc 49.9 -> 145.5
+gate: 4 failure(s) (upmix_on vs upmix_on)
+== gate B=128 vs relocate
+FAIL v2_bin60_rev_drr+5/s: gc 37.7 -> 45.5
+FAIL v2_bin60_rev_drr+5/s: new front/back flip
+FAIL v2_binlo_panhi/bin: gc 43.4 -> 63.1
+gate: 13 failure(s) (upmix_on vs upmix_on)
+== vs stage1
+FAIL uhj_az+0/s: gc 90.0 -> 98.6
+FAIL uhj_az+0/s: new front/back flip
+FAIL dpl2_az-110/s: gc 41.5 -> 109.9
+FAIL v2_bin60_rev_drr+0/s: gc 39.7 -> 54.6
+FAIL v2_binlo_panhi/bin: SD 30.89 -> 32.01
+FAIL v2_binlo_panhi/pan: gc 157.7 -> 170.0
+gate: 6 failure(s) (upmix_on vs upmix_on)
+== gate B=256 vs relocate
+FAIL v2_bin60_rev_drr+5/s: gc 37.7 -> 45.5
+FAIL v2_bin60_rev_drr+5/s: new front/back flip
+FAIL v2_binlo_panhi/bin: gc 43.4 -> 63.1
+gate: 14 failure(s) (upmix_on vs upmix_on)
+== vs stage1
+FAIL uhj_az+0/s: gc 90.0 -> 98.6
+FAIL uhj_az+0/s: new front/back flip
+FAIL dpl2_az-110/s: gc 41.5 -> 109.9
+FAIL dpl2_az+145/s: gc 54.4 -> 88.1
+gate: 4 failure(s) (upmix_on vs upmix_on)

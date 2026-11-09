@@ -1,0 +1,10 @@
+[package]
+name = "hrtf-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Real-time upmix + HRTF binaural renderer. No allocation, no locks, no I/O on the audio path."
+
+[dependencies]
+num-complex = "0.4"
+realfft = "3"

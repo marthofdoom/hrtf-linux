@@ -1,0 +1,44 @@
+cpu: AMD Ryzen 7 5800X 8-Core Processor
+target feature avx2 enabled at compile time: false
+hrir: MIT / KEMAR, normal pinna, ir_len 821, 48000 Hz
+
+| config | block | mean ns/block | p99 ns/block | max ns/block | mean % of one core | p99 % of one core |
+|---|---|---|---|---|---|---|
+| mono | 64 | 25021 | 43352 | 46037 | 1.88 | 3.25 |
+| stereo (upmix off) | 64 | 27955 | 46478 | 54572 | 2.10 | 3.49 |
+| stereo upmix (independent L/R noise) | 64 | 46642 | 65373 | 70422 | 3.50 | 4.90 |
+| stereo upmix (panned single source) | 64 | 38621 | 59121 | 66606 | 2.90 | 4.43 |
+| stereo upmix (time-offset source, v2 keep path) | 64 | 40904 | 59923 | 65283 | 3.07 | 4.49 |
+| 5.1 | 64 | 34312 | 44324 | 59812 | 2.57 | 3.32 |
+| 7.1 | 64 | 38643 | 51247 | 73880 | 2.90 | 3.84 |
+| 7.1 subnormal input, no FTZ/DAZ | 64 | 54615 | 71204 | 77837 | 4.10 | 5.34 |
+| stereo upmix subnormal input, no FTZ/DAZ | 64 | 45768 | 61506 | 72557 | 3.43 | 4.61 |
+| 7.1 subnormal input, FTZ/DAZ on | 64 | 38706 | 58951 | 67157 | 2.90 | 4.42 |
+| stereo upmix subnormal input, FTZ/DAZ on | 64 | 32980 | 53290 | 62879 | 2.47 | 4.00 |
+| upmix worst-case bound (39-src conv) | 64 | 95017 | 139202 | 149992 | 7.13 | 10.44 |
+| mono | 128 | 25359 | 40636 | 49524 | 0.95 | 1.52 |
+| stereo (upmix off) | 128 | 30015 | 47319 | 55434 | 1.13 | 1.77 |
+| stereo upmix (independent L/R noise) | 128 | 55775 | 75101 | 83598 | 2.09 | 2.82 |
+| stereo upmix (panned single source) | 128 | 42648 | 49854 | 63579 | 1.60 | 1.87 |
+| stereo upmix (time-offset source, v2 keep path) | 128 | 47740 | 73258 | 84459 | 1.79 | 2.75 |
+| 5.1 | 128 | 36509 | 55414 | 65984 | 1.37 | 2.08 |
+| 7.1 | 128 | 41954 | 61466 | 65804 | 1.57 | 2.30 |
+| 7.1 subnormal input, no FTZ/DAZ | 128 | 57560 | 74229 | 91673 | 2.16 | 2.78 |
+| stereo upmix subnormal input, no FTZ/DAZ | 128 | 51789 | 67246 | 72938 | 1.94 | 2.52 |
+| 7.1 subnormal input, FTZ/DAZ on | 128 | 42329 | 59973 | 80171 | 1.59 | 2.25 |
+| stereo upmix subnormal input, FTZ/DAZ on | 128 | 38931 | 64281 | 77696 | 1.46 | 2.41 |
+| upmix worst-case bound (39-src conv) | 128 | 100110 | 118764 | 125015 | 3.75 | 4.45 |
+| mono | 256 | 27724 | 42841 | 57838 | 0.52 | 0.80 |
+| stereo (upmix off) | 256 | 33277 | 40947 | 56136 | 0.62 | 0.77 |
+| stereo upmix (independent L/R noise) | 256 | 68217 | 83718 | 97423 | 1.28 | 1.57 |
+| stereo upmix (panned single source) | 256 | 53173 | 69190 | 83327 | 1.00 | 1.30 |
+| stereo upmix (time-offset source, v2 keep path) | 256 | 60217 | 76955 | 79911 | 1.13 | 1.44 |
+| 5.1 | 256 | 41077 | 61506 | 97143 | 0.77 | 1.15 |
+| 7.1 | 256 | 47321 | 64501 | 77957 | 0.89 | 1.21 |
+| 7.1 subnormal input, no FTZ/DAZ | 256 | 65123 | 81063 | 87475 | 1.22 | 1.52 |
+| stereo upmix subnormal input, no FTZ/DAZ | 256 | 64914 | 79910 | 87435 | 1.22 | 1.50 |
+| 7.1 subnormal input, FTZ/DAZ on | 256 | 46818 | 60114 | 74169 | 0.88 | 1.13 |
+| stereo upmix subnormal input, FTZ/DAZ on | 256 | 44612 | 62688 | 64983 | 0.84 | 1.18 |
+| upmix worst-case bound (39-src conv) | 256 | 119486 | 135916 | 145414 | 2.24 | 2.55 |
+
+gate: 7.1 @ B=256 mean < 3% of one core: PASS (0.89%)

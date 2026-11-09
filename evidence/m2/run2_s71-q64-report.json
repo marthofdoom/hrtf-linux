@@ -1,0 +1,15 @@
+{
+ "input": "/tmp/claude-1000/-mnt-gaming-modlists-Projects-hrtf-linux/e3d0b03b-e7c7-40c7-b08c-d8115cf1526c/scratchpad/m2/run2/s71.wav",
+ "rate": 48000,
+ "rec_frames": 473344,
+ "monitor_bit_exact": true,
+ "added_latency_samples": 64,
+ "null_residual_db_re_peak": -400.0,
+ "bit_exact_vs_render": true,
+ "level_L_vs_render_db": 0.0,
+ "level_L_vs_plain_db": -0.025,
+ "level_R_vs_render_db": 0.0,
+ "level_R_vs_plain_db": -0.23,
+ "output_peak_dbfs": -6.39,
+ "pass": true
+}
