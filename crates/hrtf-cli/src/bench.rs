@@ -4,7 +4,7 @@ use crate::args::Args;
 use crate::signal::noise;
 use crate::CliError;
 use hrtf_core::conv::Convolver;
-use hrtf_core::{prepare_personal, Layout, RenderConfig, Renderer};
+use hrtf_core::{prepare_personal, AutoParams, AutoRenderer, Layout, RenderConfig, Renderer};
 use std::time::Instant;
 
 const FS: f64 = 48000.0;
@@ -40,6 +40,11 @@ trait Proc {
     fn run(&mut self, inputs: &[&[f32]], l: &mut [f32], r: &mut [f32]);
 }
 impl Proc for Renderer {
+    fn run(&mut self, i: &[&[f32]], l: &mut [f32], r: &mut [f32]) {
+        self.process(i, l, r);
+    }
+}
+impl Proc for AutoRenderer {
     fn run(&mut self, i: &[&[f32]], l: &mut [f32], r: &mut [f32]) {
         self.process(i, l, r);
     }
@@ -253,6 +258,44 @@ pub fn run(argv: &[String]) -> Result<bool, CliError> {
             let st = hrtf_core::rt::enable_ftz_daz();
             let (mean, p99, max) = time_it(&mut r, b, &input, secs);
             hrtf_core::rt::restore(st);
+            rows.push(Row {
+                name: name.to_string(),
+                block: b,
+                mean,
+                p99,
+                max,
+            });
+        }
+        // layout = "auto" (D-250): 8 inputs, content detected. `n` = channels carrying
+        // noise (2 = stereo content, 6 = 5.1, 8 = 7.1); `hold` = both crossfades held
+        // half way: stereo engine + all 12 fixed sources (the transition worst case, which
+        // really lasts 40 ms plus the tails).
+        for (name, n, hold) in [
+            ("auto: stereo content (independent L/R noise)", 2, false),
+            ("auto: 5.1 content", 6, false),
+            ("auto: 7.1 content", 8, false),
+            (
+                "auto: transition worst case (held crossfade, 7.1 noise)",
+                8,
+                true,
+            ),
+        ] {
+            let mut input = gen_input(8, Input::Independent);
+            for ch in input.iter_mut().skip(n) {
+                ch.fill(0.0);
+            }
+            let mut r = AutoRenderer::new(
+                &hrtf,
+                FS,
+                cfg(Layout::Stereo, true, b),
+                AutoParams::default(),
+            )
+            .map_err(|e| e.to_string())?;
+            r.hold_crossfade(hold);
+            let (mean, p99, max) = time_it(&mut r, b, &input, secs);
+            if r.fault() {
+                return Err(format!("renderer fault in config '{name}' B={b}").into());
+            }
             rows.push(Row {
                 name: name.to_string(),
                 block: b,

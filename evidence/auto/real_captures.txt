@@ -1,0 +1,44 @@
+stream 101: FL != RL on 256 samples, 6.5813-6.5866 s (one 256-sample capture glitch on FL); FR != RR on 0
+== BioShock 5.1, main stream (81)
+    detected:        0.000 s  stereo (start)
+    detected:       27.157 s  5.1
+    transitions: 1
+    output peak: 8.5 dBFS
+== second stream (101) as captured
+    detected:        0.000 s  stereo (start)
+    transitions: 0
+    output peak: -11.8 dBFS
+== second stream (101), glitch repaired (FL := RL on those samples)
+    detected:        0.000 s  stereo (start)
+    transitions: 0
+    output peak: -11.8 dBFS
+    auto == stereo render of its FL/FR: bit-identical
+== both streams summed (what the sink gets)
+    detected:        0.000 s  stereo (start)
+    detected:        5.584 s  5.1
+    transitions: 1
+    output peak: 8.5 dBFS
+== stereo capture 20261214-100050-114-FL_FR.wav
+    detected:        0.000 s  stereo (start)
+    transitions: 0
+    output peak: 1.2 dBFS
+    auto == layout stereo: bit-identical
+== stereo capture 20261214-100050-90-FL_FR.wav
+    detected:        0.000 s  stereo (start)
+    transitions: 0
+    output peak: -400.0 dBFS
+    auto == layout stereo: bit-identical
+== stereo capture 20261214-111022-112-FL_FR.wav
+    detected:        0.000 s  stereo (start)
+    transitions: 0
+    output peak: -11.7 dBFS
+    auto == layout stereo: bit-identical
+== stereo capture 20261214-111022-90-FL_FR.wav
+    detected:        0.000 s  stereo (start)
+    transitions: 0
+    output peak: 6.5 dBFS
+    auto == layout stereo: bit-identical
+81: auto vs fixed 5.1 from 28.36 s to the end: identical = True
+    |2nd difference| max, left ear: 0.2 s before the change 0.0009102, the 40 ms fade 0.004961, 0.2 s after it 0.06792
+mix: auto vs fixed 5.1 from 6.74 s to the end: identical = True
+    |2nd difference| max, left ear: 0.2 s before the change 0.003056, the 40 ms fade 0.0002225, 0.2 s after it 0.002493

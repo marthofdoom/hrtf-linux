@@ -21,6 +21,13 @@ Classes (directions: SOFA azimuth deg, +90 = LEFT, 180 = behind; elevation deg u
             linear in angle), oal_basic (OpenAL Soft default stereo decode), pw51dm (game renders
             5.0, PipeWire downmixes to stereo). Plus distance variants (attenuation + 1-pole LPF;
             intended direction unchanged).
+            INTENDED DIRECTION OF A cp_lin PAN (D-240): the pan's headphone image, az_image =
+            90 * t * (c + (1 - c) t^2), t = az_world / 90 (the pan position), c = --pan-center
+            (default 0.5 = the renderer's default pan image law; 1 = the pre-D-240 targets,
+            az_image = az_world, manifest identical to the old one). Applies to every target
+            source encoded "pan:cp_lin*" in any class (static and the moving sweep); the game's
+            signal is the same for every c, the manifest keeps the pan's `az_world`. Other pan
+            laws and the class-2 proxies keep their world / true 3D direction as the target.
  2_proxy    sources BEHIND / ABOVE the listener as the stereo path delivers them: plain panners
             (lateral position only, rear folded to front, height ignored) with an assumed rear
             proxy (2nd-order LPF, attenuation, more reverb - NOT verified as an engine default),
@@ -215,10 +222,17 @@ def dpl1_surround(s, fs):
     return np.stack([c * j90(sb), -c * j90(sb)], 1)
 
 
+def pan_image_az(az, c):
+    """Image azimuth of a cp_lin pan at pan position az/90 (D-240, spatial.rs `pan_image`)."""
+    t = float(np.clip(az / 90.0, -1.0, 1.0))
+    return 90.0 * t * (c + (1.0 - c) * t * t)
+
+
 # ---------------------------------------------------------------- item construction
 class Builder:
-    def __init__(self, outdir, hs, enc, rng, only):
+    def __init__(self, outdir, hs, enc, rng, only, pan_center=0.5):
         self.out, self.hs, self.enc, self.rng = outdir, hs, enc, rng
+        self.pan_center = pan_center
         self.items = []
         self.only = re.compile(only) if only else None
         os.makedirs(os.path.join(outdir, "items"), exist_ok=True)
@@ -239,6 +253,18 @@ class Builder:
             wavfile.write(os.path.join(self.out, p), fs, s["dry"].astype(np.float32))
             m = {k: v for k, v in s.items() if k != "dry"}
             m["dry"] = p
+            if (self.pan_center != 1.0 and m.get("role") == "target"
+                    and str(m.get("enc", "")).startswith("pan:cp_lin")):
+                c = self.pan_center
+                if "traj" in m:  # piecewise-linear world trajectory -> dense image trajectory
+                    m["traj_world"] = m["traj"]
+                    ts = np.linspace(m["traj"][0][0], m["traj"][-1][0], 73)
+                    tw = m["traj"]
+                    m["traj"] = [[float(t), pan_image_az(float(np.interp(t, [q[0] for q in tw], [q[1] for q in tw])), c),
+                                  float(np.interp(t, [q[0] for q in tw], [q[2] for q in tw]))] for t in ts]
+                else:
+                    m["az_world"] = m["az"]
+                    m["az"] = pan_image_az(m["az"], c)
             meta.append(m)
         peak = float(np.max(np.abs(stereo)))
         self.items.append({"id": iid, "class": cls, "desc": desc, "file": f"items/{iid}.wav",
@@ -474,17 +500,20 @@ def main():
                     help="impulse (at sample 100) rendered by `hrtfctl render --layout mono` at the HRIR rate")
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--only", default=None, help="regex on item ids")
+    ap.add_argument("--pan-center", type=float, default=0.5,
+                    help="pan image law of the cp_lin targets (D-240; 1 = pre-D-240 targets)")
     a = ap.parse_args()
     hs = ht.load_hrir(a.hrir)
     mag, e_fir, src = ht.presentation_eq(hs, mono_render_wav=a.pres_eq_from)
     # Keep the min-phase EQ short enough to be practical but cover its LF ringing.
     e_fir = e_fir[:16384]
     rng = np.random.default_rng(a.seed)
-    b = Builder(a.outdir, hs, Enc(hs, e_fir, rng), rng, a.only)
+    b = Builder(a.outdir, hs, Enc(hs, e_fir, rng), rng, a.only, a.pan_center)
     build_all(b)
     b.write_manifest(dict(fs=hs.fs, hrir=os.path.abspath(a.hrir), hrir_name=hs.name, pres_eq=src,
                           pres_eq_from=os.path.abspath(a.pres_eq_from) if a.pres_eq_from else None,
-                          seed=a.seed, generator="tools/make_game_stereo_signals.py"))
+                          seed=a.seed, pan_center=a.pan_center,
+                          generator="tools/make_game_stereo_signals.py"))
     print(f"{len(b.items)} items -> {a.outdir} (presentation EQ: {src})")
 
 

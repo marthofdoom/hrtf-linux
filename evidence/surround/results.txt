@@ -1,0 +1,141 @@
+
+================ layout 5.1 ================
+status: {'state': 'running', 'layout': '6 ch [FL FR FC LFE RL RR] -> core 5.1 (exact)', 'layout_warning': False, 'quantum': 1024, 'adapter_latency_samples': 0}
+pactl: Sample Specification: float32le 6ch 48000Hz Channel Map: front-left,front-right,front-center,lfe,rear-left,rear-right 
+ports: FL FR FC LFE RL RR 
+default sink: hlg.null
+probe like winepulse (2ch FL,FR request, fix-channels, PULSE_SINK=hrtf.sink, no device):
+    Opening a playback stream with sample specification 'float32le 2ch 48000Hz' and channel map 'front-left,front-right'.
+    Using sample spec 'float32le 6ch 48000Hz', channel map 'front-left,front-right,front-center,lfe,rear-left,rear-right'.
+    Connected to device hrtf.sink (index: 55, suspended: no).
+[pw6] null vs offline: {"lag_samples": 51200, "null_residual_db_re_peak": -240.0, "null_residual_rms_db_re_rms": -240.0, "level_L_vs_ref_db": 0.0, "level_R_vs_ref_db": 0.0, "pass": true}
+  FL   recorded: ILD(L-R)  +9.77 dB  ITD  +250 us  L  -23.6 R  -33.4
+       offline : ILD(L-R)  +9.77 dB  ITD  +250 us  L  -23.6 R  -33.4
+  FR   recorded: ILD(L-R)  -9.76 dB  ITD  -250 us  L  -33.3 R  -23.6
+       offline : ILD(L-R)  -9.76 dB  ITD  -250 us  L  -33.3 R  -23.6
+  FC   recorded: ILD(L-R)  +0.00 dB  ITD    +0 us  L  -25.8 R  -25.8
+       offline : ILD(L-R)  +0.00 dB  ITD    +0 us  L  -25.8 R  -25.8
+  LFE  recorded: ILD(L-R)  +0.00 dB  ITD    +0 us  L  -51.7 R  -51.7
+       offline : ILD(L-R)  +0.00 dB  ITD    +0 us  L  -51.7 R  -51.7
+  RL   recorded: ILD(L-R) +17.61 dB  ITD  +812 us  L  -22.7 R  -40.3
+       offline : ILD(L-R) +17.61 dB  ITD  +812 us  L  -22.7 R  -40.3
+  RR   recorded: ILD(L-R) -17.53 dB  ITD  -812 us  L  -40.3 R  -22.8
+       offline : ILD(L-R) -17.53 dB  ITD  -812 us  L  -40.3 R  -22.8
+[pulse-wave6] null vs offline: {"lag_samples": 49152, "null_residual_db_re_peak": -240.0, "null_residual_rms_db_re_rms": -240.0, "level_L_vs_ref_db": 0.0, "level_R_vs_ref_db": 0.0, "pass": true}
+[pulse-alsaorder6] null vs offline: {"lag_samples": 49152, "null_residual_db_re_peak": -240.0, "null_residual_rms_db_re_rms": -240.0, "level_L_vs_ref_db": 0.0, "level_R_vs_ref_db": 0.0, "pass": true}
+[pulse-side51] null vs offline: {"lag_samples": 49152, "null_residual_db_re_peak": -240.0, "null_residual_rms_db_re_rms": -240.0, "level_L_vs_ref_db": 0.0, "level_R_vs_ref_db": 0.0, "pass": true}
+  -- 7.1 stream into the 5.1 sink (slots FL..SR):
+[pulse-71into51] null vs offline: {"lag_samples": 50176, "null_residual_db_re_peak": -240.0, "null_residual_rms_db_re_rms": -240.0, "level_L_vs_ref_db": 0.0, "level_R_vs_ref_db": 0.0, "pass": true}
+  FL   recorded: silent
+  FR   recorded: ILD(L-R)  +9.77 dB  ITD  +250 us  L  -23.6 R  -33.4
+  FC   recorded: ILD(L-R)  -9.76 dB  ITD  -250 us  L  -33.3 R  -23.6
+  LFE  recorded: ILD(L-R)  +0.00 dB  ITD    +0 us  L  -25.8 R  -25.8
+  RL   recorded: ILD(L-R)  +0.00 dB  ITD    +0 us  L  -51.7 R  -51.7
+  RR   recorded: ILD(L-R) +17.61 dB  ITD  +812 us  L  -22.7 R  -40.3
+  SL   recorded: ILD(L-R) -17.53 dB  ITD  -812 us  L  -40.3 R  -22.8
+  SR   recorded: ILD(L-R) +17.54 dB  ITD  +812 us  L  -25.7 R  -43.2
+  -- stereo stream into the 5.1 sink
+[st-pw6] null vs offline: {"lag_samples": 51200, "null_residual_db_re_peak": -240.0, "null_residual_rms_db_re_rms": -240.0, "level_L_vs_ref_db": 0.0, "level_R_vs_ref_db": 0.0, "pass": true}
+[st-pulse6] null vs offline: {"lag_samples": 50176, "null_residual_db_re_peak": -240.0, "null_residual_rms_db_re_rms": -240.0, "level_L_vs_ref_db": 0.0, "level_R_vs_ref_db": 0.0, "pass": true}
+  vs the STEREO node's upmix of the same input: {"lag_samples": 50183, "null_residual_db_re_peak": 2.6, "null_residual_rms_db_re_rms": 1.3, "level_L_vs_ref_db": -1.515, "level_R_vs_ref_db": -1.506, "pass": false}
+    capture_game: pacat / pacat: 6 ch (FL FR FC LFE RL RR) -> 20261214-102014-65-FL_FR_FC_LFE_RL_RR.wav
+    stereo stream -> 6 ch, peak dBFS per channel: -9.8 -9.4 -240.0 -240.0 -240.0 -240.0
+    capture_game: pacat / pacat: 6 ch (FL FR FC LFE RL RR) -> 20261214-102020-83-FL_FR_FC_LFE_RL_RR.wav
+    6 ch stream -> 6 ch, peak dBFS per channel: -240.0 -9.8 -10.6 -9.9 -9.4 -10.1
+    capture_game: pw-cat / pw-cat: 6 ch (FL FR FC LFE RL RR) -> 20261214-102027-83-FL_FR_FC_LFE_RL_RR.wav
+    pw stereo stream -> 6 ch, peak dBFS per channel: -9.8 -9.4 -240.0 -240.0 -240.0 -240.0
+
+================ layout 7.1 ================
+status: {'state': 'running', 'layout': '8 ch [FL FR FC LFE RL RR SL SR] -> core 7.1 (exact)', 'layout_warning': False, 'quantum': 1024, 'adapter_latency_samples': 0}
+pactl: Sample Specification: float32le 8ch 48000Hz Channel Map: front-left,front-right,front-center,lfe,rear-left,rear-right,side-left,side-right 
+ports: FL FR FC LFE RL RR SL SR 
+default sink: hlg.null
+probe like winepulse (2ch FL,FR request, fix-channels, PULSE_SINK=hrtf.sink, no device):
+    Opening a playback stream with sample specification 'float32le 2ch 48000Hz' and channel map 'front-left,front-right'.
+    Using sample spec 'float32le 8ch 48000Hz', channel map 'front-left,front-right,front-center,lfe,rear-left,rear-right,side-left,side-right'.
+    Connected to device hrtf.sink (index: 374, suspended: no).
+[pw8] null vs offline: {"lag_samples": 51200, "null_residual_db_re_peak": -240.0, "null_residual_rms_db_re_rms": -240.0, "level_L_vs_ref_db": 0.0, "level_R_vs_ref_db": 0.0, "pass": true}
+  FL   recorded: ILD(L-R)  +9.77 dB  ITD  +250 us  L  -24.1 R  -33.9
+       offline : ILD(L-R)  +9.77 dB  ITD  +250 us  L  -24.1 R  -33.9
+  FR   recorded: ILD(L-R)  -9.76 dB  ITD  -250 us  L  -33.8 R  -24.1
+       offline : ILD(L-R)  -9.76 dB  ITD  -250 us  L  -33.8 R  -24.1
+  FC   recorded: ILD(L-R)  +0.00 dB  ITD    +0 us  L  -26.3 R  -26.3
+       offline : ILD(L-R)  +0.00 dB  ITD    +0 us  L  -26.3 R  -26.3
+  LFE  recorded: ILD(L-R)  +0.00 dB  ITD    +0 us  L  -51.7 R  -51.7
+       offline : ILD(L-R)  +0.00 dB  ITD    +0 us  L  -51.7 R  -51.7
+  RL   recorded: ILD(L-R)  +7.40 dB  ITD  +271 us  L  -26.9 R  -34.3
+       offline : ILD(L-R)  +7.40 dB  ITD  +271 us  L  -26.9 R  -34.3
+  RR   recorded: ILD(L-R)  -7.38 dB  ITD  -271 us  L  -34.4 R  -27.0
+       offline : ILD(L-R)  -7.38 dB  ITD  -271 us  L  -34.4 R  -27.0
+  SL   recorded: ILD(L-R) +16.37 dB  ITD  +729 us  L  -22.6 R  -38.9
+       offline : ILD(L-R) +16.37 dB  ITD  +729 us  L  -22.6 R  -38.9
+  SR   recorded: ILD(L-R) -16.48 dB  ITD  -729 us  L  -39.1 R  -22.6
+       offline : ILD(L-R) -16.48 dB  ITD  -729 us  L  -39.1 R  -22.6
+[pulse-wave8] null vs offline: {"lag_samples": 49152, "null_residual_db_re_peak": -240.0, "null_residual_rms_db_re_rms": -240.0, "level_L_vs_ref_db": 0.0, "level_R_vs_ref_db": 0.0, "pass": true}
+[pulse-alsaorder8] null vs offline: {"lag_samples": 49152, "null_residual_db_re_peak": -240.0, "null_residual_rms_db_re_rms": -240.0, "level_L_vs_ref_db": 0.0, "level_R_vs_ref_db": 0.0, "pass": true}
+  -- 5.1 stream into the 7.1 sink (slots FL..RR):
+[pulse-51into71] null vs offline: {"error": "aligned segment out of range (lag 50176, rec 412672, ref 24004..398141)"}
+  FL   recorded: silent
+  FR   recorded: ILD(L-R)  +9.77 dB  ITD  +250 us  L  -24.1 R  -33.9
+  FC   recorded: ILD(L-R)  -9.76 dB  ITD  -250 us  L  -33.8 R  -24.1
+  LFE  recorded: ILD(L-R)  +0.00 dB  ITD    +0 us  L  -26.3 R  -26.3
+  RL   recorded: ILD(L-R)  +0.00 dB  ITD    +0 us  L  -51.7 R  -51.7
+  RR   recorded: ILD(L-R)  +7.40 dB  ITD  +271 us  L  -26.9 R  -34.3
+  -- stereo stream into the 7.1 sink
+[st-pw8] null vs offline: {"lag_samples": 51200, "null_residual_db_re_peak": -240.0, "null_residual_rms_db_re_rms": -240.0, "level_L_vs_ref_db": 0.0, "level_R_vs_ref_db": 0.0, "pass": true}
+[st-pulse8] null vs offline: {"lag_samples": 49152, "null_residual_db_re_peak": -240.0, "null_residual_rms_db_re_rms": -240.0, "level_L_vs_ref_db": 0.0, "level_R_vs_ref_db": 0.0, "pass": true}
+  vs the STEREO node's upmix of the same input: {"lag_samples": 49159, "null_residual_db_re_peak": 2.4, "null_residual_rms_db_re_rms": 1.1, "level_L_vs_ref_db": -2.008, "level_R_vs_ref_db": -1.999, "pass": false}
+    capture_game: pacat / pacat: 8 ch (FL FR FC LFE RL RR SL SR) -> 20261214-102146-80-FL_FR_FC_LFE_RL_RR_SL_SR.wav
+    stereo stream -> 8 ch, peak dBFS per channel: -9.8 -9.4 -240.0 -240.0 -240.0 -240.0 -240.0 -240.0
+    capture_game: pacat / pacat: 8 ch (FL FR FC LFE RL RR SL SR) -> 20261214-102153-98-FL_FR_FC_LFE_RL_RR_SL_SR.wav
+    8 ch stream -> 8 ch, peak dBFS per channel: -240.0 -9.8 -10.6 -9.9 -9.4 -10.1 -240.0 -240.0
+    capture_game: pw-cat / pw-cat: 8 ch (FL FR FC LFE RL RR SL SR) -> 20261214-102202-98-FL_FR_FC_LFE_RL_RR_SL_SR.wav
+    pw stereo stream -> 8 ch, peak dBFS per channel: -9.8 -9.4 -240.0 -240.0 -240.0 -240.0 -240.0 -240.0
+
+================ CPU / xruns (20 s continuous noise, graph quantum as negotiated) ================
+stereo: process CPU 3.83 % of one core  {'quantum': 2048, 'dsp_load_avg_pct': 3.6996, 'dsp_max_us': 1817.312, 'cycles': 505, 'no_input': 0, 'no_output': 0, 'oversize': 0, 'transitional': 9, 'quantum_changes': 1, 'adapter_latency_samples': 0}  pw-top ERR: hrtf.sink.output=0 hrtf.sink=0 
+5.1: process CPU 1.89 % of one core  {'quantum': 2048, 'dsp_load_avg_pct': 1.7961, 'dsp_max_us': 1065.838, 'cycles': 505, 'no_input': 0, 'no_output': 0, 'oversize': 0, 'transitional': 7, 'quantum_changes': 1, 'adapter_latency_samples': 0}  pw-top ERR: hrtf.sink.output=0 hrtf.sink=0 
+7.1: process CPU 2.17 % of one core  {'quantum': 2048, 'dsp_load_avg_pct': 2.0366, 'dsp_max_us': 1176.726, 'cycles': 505, 'no_input': 0, 'no_output': 0, 'oversize': 0, 'transitional': 8, 'quantum_changes': 1, 'adapter_latency_samples': 0}  pw-top ERR: hrtf.sink.output=0 hrtf.sink=0 
+
+================ hrtfctl run with [node] layout ================
+-- layout 5.1
+    PULSE_SINK=hrtf.sink
+    Sample Specification: float32le 6ch 48000Hz
+    Channel Map: front-left,front-right,front-center,lfe,rear-left,rear-right
+    Opening a playback stream with sample specification 'float32le 2ch 48000Hz' and channel map 'front-left,front-right'.
+    Using sample spec 'float32le 6ch 48000Hz', channel map 'front-left,front-right,front-center,lfe,rear-left,rear-right'.
+    Connected to device hrtf.sink (index: 833, suspended: no).
+-- layout 7.1
+    PULSE_SINK=hrtf.sink
+    Sample Specification: float32le 8ch 48000Hz
+    Channel Map: front-left,front-right,front-center,lfe,rear-left,rear-right,side-left,side-right
+    Opening a playback stream with sample specification 'float32le 2ch 48000Hz' and channel map 'front-left,front-right'.
+    Using sample spec 'float32le 8ch 48000Hz', channel map 'front-left,front-right,front-center,lfe,rear-left,rear-right,side-left,side-right'.
+    Connected to device hrtf.sink (index: 867, suspended: no).
+
+######## follow-up run (cross-layout, capture_game order, signals, --profile)
+-- cross-layout slot analysis (aligned on the recording's own onset), peak order check, signals, profile
+[cross-71into51] null vs offline: {"lag_samples": 50176, "null_residual_db_re_peak": -127.0, "null_residual_rms_db_re_rms": -138.5, "level_L_vs_ref_db": -0.0, "level_R_vs_ref_db": -0.0, "pass": true}
+    capture ch0: max diff vs source 0.0
+    capture ch1: max diff vs source 0.0
+    capture ch2: max diff vs source 0.0
+    capture ch3: max diff vs source 0.0
+    capture ch4: max diff vs source 0.0
+    capture ch5: max diff vs source 0.0
+[cross-51into71] null vs offline: {"lag_samples": 50176, "null_residual_db_re_peak": -240.0, "null_residual_rms_db_re_rms": -240.0, "level_L_vs_ref_db": 0.0, "level_R_vs_ref_db": 0.0, "pass": true}
+    capture ch0: max diff vs source 0.0
+    capture ch1: max diff vs source 0.0
+    capture ch2: max diff vs source 0.0
+    capture ch3: max diff vs source 0.0
+    capture ch4: max diff vs source 0.0
+    capture ch5: max diff vs source 0.0
+    capture ch6: max diff vs source 0.0
+    capture ch7: max diff vs source 0.0
+-- signals (node started with DEFAULT signal dispositions, as under systemd/hrtfctl run)
+    SIGTERM x5: (returncode, logged 'shutting down') = [(-15, False), (-15, False), (-15, False), (-15, False), (-15, False)]
+    SIGINT x5: (returncode, logged 'shutting down') = [(-2, False), (-2, False), (-2, False), (-2, False), (-2, False)]
+hrtf.sink.sock hrtf.sink.sock.lock 
+-- hrtfctl run --profile (main config stereo, profiles/surround71.toml 7.1)
+    Channel Map: front-left,front-right,front-center,lfe,rear-left,rear-right,side-left,side-right
+    layout: 8 ch [FL FR FC LFE RL RR SL SR] -> core 7.1 (exact)
+    layout_warning: false

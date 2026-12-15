@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=HRTF Linux tray
+Comment=Tray icon for the hrtf-linux binaural renderer
+Exec=hrtf-tray
+Icon=hrtf-linux-on
+Terminal=false
+Categories=AudioVideo;Audio;
+StartupNotify=false

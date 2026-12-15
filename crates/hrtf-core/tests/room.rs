@@ -56,6 +56,11 @@ fn golden_cases() -> Vec<(&'static str, RenderConfig)> {
         for (name, mode) in [("auto", UpmixMode::Auto), ("relocate", UpmixMode::Relocate)] {
             let mut c = RenderConfig::new(Layout::Stereo, true, b);
             c.upmix_params.mode = mode;
+            // The pre-room goldens are the per-bin synthesis (D-200: `xfade` is the default
+            // now; its own goldens are `upmix_v2::xfade_golden_fingerprints`).
+            c.upmix_params.synth = hrtf_core::UpmixSynth::Bin;
+            // ... and the pre-D-240 pan law (`pan_center = 1`, bit-identical).
+            c.upmix_params.pan_center = 1.0;
             v.push((name, c));
         }
     }

@@ -442,7 +442,12 @@ def cmd_selftest(a):
             m = hs.nearest(s["az"], s["el"])
             Y = np.stack([sig.fftconvolve(sig.fftconvolve(x, hs.ir[m, i])[:len(x)], e_fir)[:len(x)]
                           for i in range(2)], 1)
-            r = eval_item(dict(sources=[s]), a.manifest_dir, Y, Ts, Tm, fs)[0]
+            # The self-test checks the estimator: the reference is the measured direction the
+            # ideal render used. Targets off the KEMAR grid (D-240: cp_lin pan image targets,
+            # e.g. 16.9 deg) are quantised to it here (<= 2.5 deg at el 0); `eval` keeps the
+            # exact target.
+            sq = dict(s, az=float(ht.wrap180(hs.az[m])), el=float(hs.el[m]))
+            r = eval_item(dict(sources=[sq]), a.manifest_dir, Y, Ts, Tm, fs)[0]
             worst["gc"] = max(worst["gc"], r["err_gc"])
             worst["sd"] = max(worst["sd"], r["sd_db"])
             worst["itd"] = max(worst["itd"], abs(r["d_itd_us"]))

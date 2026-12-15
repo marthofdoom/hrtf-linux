@@ -1,6 +1,6 @@
-# hrtf-linux systemd --user unit TEMPLATE (not installed automatically).
-#
-# Install:
+# hrtf-linux systemd --user unit. tools/install.sh copies it to ~/.config/systemd/user/hrtf-linux.service
+# (ExecStart is regenerated with quoted absolute paths when HOME or --prefix contain unusual characters)
+# and runs `systemctl --user daemon-reload`; it never enables or starts it. By hand:
 #   mkdir -p ~/.config/systemd/user
 #   cp templates/hrtf-linux.service ~/.config/systemd/user/
 #   systemctl --user daemon-reload

@@ -6,7 +6,7 @@
 use crate::adapter::{AdaptError, BlockAdapter, BlockDsp, LANES, MAX_PLANES};
 use crate::chmap::{MapKind, Plan};
 use hrtf_core::render::{Faults, MAX_CHANNELS};
-use hrtf_core::{Hrtf, RenderConfig, Renderer};
+use hrtf_core::{AutoParams, AutoRenderer, Hrtf, Layout, RenderConfig, Renderer};
 use std::sync::atomic::Ordering;
 use std::sync::Arc;
 
@@ -53,16 +53,45 @@ impl DryEar {
     }
 }
 
+/// The core renderer of an engine: one fixed layout, or `layout = "auto"` (D-250: a 7.1
+/// plan whose content decides between the stereo upmix, 5.1 and 7.1).
+enum Core {
+    Fixed(Box<Renderer>),
+    Auto(Box<AutoRenderer>),
+}
+
+impl Core {
+    fn block(&self) -> usize {
+        match self {
+            Core::Fixed(r) => r.block(),
+            Core::Auto(r) => r.block(),
+        }
+    }
+    fn reset(&mut self) {
+        match self {
+            Core::Fixed(r) => r.reset(),
+            Core::Auto(r) => r.reset(),
+        }
+    }
+    #[inline]
+    fn process(&mut self, src: &[&[f32]], l: &mut [f32], r: &mut [f32]) {
+        match self {
+            Core::Fixed(c) => c.process(src, l, r),
+            Core::Auto(c) => c.process(src, l, r),
+        }
+    }
+}
+
 /// Renderer + plan + dry path for one block (implements [`BlockDsp`]).
 pub struct Dsp {
-    renderer: Renderer,
+    renderer: Core,
     plan: Plan,
     fold: [Vec<f32>; 2],
     dry: [DryEar; 2],
 }
 
 impl Dsp {
-    pub fn new(renderer: Renderer, plan: Plan) -> Self {
+    fn new(renderer: Core, plan: Plan) -> Self {
         let b = renderer.block();
         let dry = [DryEar::new(&plan.dry, 0), DryEar::new(&plan.dry, 1)];
         Dsp {
@@ -71,9 +100,6 @@ impl Dsp {
             fold: [vec![0.0; b], vec![0.0; b]],
             dry,
         }
-    }
-    pub fn renderer(&self) -> &Renderer {
-        &self.renderer
     }
     pub fn plan(&self) -> &Plan {
         &self.plan
@@ -157,6 +183,9 @@ pub struct EngineSpec {
     pub fade_samples: u32,
     /// Start in bypass (fade position at dry) and fade in.
     pub start_dry: bool,
+    /// `layout = "auto"` (D-250): used when the plan is a clean 7.1 (exact or reordered);
+    /// any other negotiated format gets the plan's fixed renderer ([`Engine::is_auto`]).
+    pub auto: Option<AutoParams>,
 }
 
 impl Engine {
@@ -164,9 +193,22 @@ impl Engine {
     pub fn new(hrtf: &Hrtf, spec: &EngineSpec) -> Result<Self, String> {
         let mut cfg = spec.render;
         cfg.layout = spec.plan.layout;
-        let renderer =
-            Renderer::new(hrtf, spec.rate as f64, cfg).map_err(|e| format!("renderer: {e:?}"))?;
-        let faults = renderer.faults();
+        let clean71 = spec.plan.layout == Layout::Surround71
+            && matches!(spec.plan.kind, MapKind::Exact | MapKind::Reordered);
+        let (renderer, faults) = match spec.auto.filter(|_| clean71) {
+            Some(p) => {
+                let r = AutoRenderer::new(hrtf, spec.rate as f64, cfg, p)
+                    .map_err(|e| format!("auto renderer: {e:?}"))?;
+                let f = r.faults();
+                (Core::Auto(Box::new(r)), f)
+            }
+            None => {
+                let r = Renderer::new(hrtf, spec.rate as f64, cfg)
+                    .map_err(|e| format!("renderer: {e:?}"))?;
+                let f = r.faults();
+                (Core::Fixed(Box::new(r)), f)
+            }
+        };
         let b = renderer.block();
         let ch = spec.plan.in_channels;
         if ch == 0 || ch > MAX_PLANES {
@@ -237,6 +279,24 @@ impl Engine {
     }
     pub fn fatal(&self) -> bool {
         self.fatal
+    }
+    /// True if this engine detects its layout from the content (D-250).
+    pub fn is_auto(&self) -> bool {
+        matches!(self.dsp.renderer, Core::Auto(_))
+    }
+    /// Auto engine: (`hrtf_core::Detected::code`, mode changes so far); `(0, 0)` for a
+    /// fixed engine. Real-time safe.
+    pub fn detected(&self) -> (u32, u64) {
+        match &self.dsp.renderer {
+            Core::Auto(r) => (r.detected().code(), r.transitions()),
+            Core::Fixed(_) => (0, 0),
+        }
+    }
+    /// Auto engine: host hint that no stream is linked to the sink (D-251). Real-time safe.
+    pub fn set_no_streams(&mut self, v: bool) {
+        if let Core::Auto(r) = &mut self.dsp.renderer {
+            r.set_no_streams(v);
+        }
     }
     pub fn max_quantum(&self) -> usize {
         self.adapter.max_quantum()

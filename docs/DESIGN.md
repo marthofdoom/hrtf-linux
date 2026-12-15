@@ -48,6 +48,8 @@ everything else is PipeWire-free library code with unit tests (`crates/hrtf-pw/s
   Never silent. The sink advertises one fixed layout (stereo = main path); a client with another layout is converted by
   its own PipeWire adapter before it reaches us, so a 7.1 game needs a second instance with `layout = "7.1"` (the optional
   virtual surround device, D-006) — never channel-mix stereo up to 7.1 in front of the upmix.
+  `layout = "auto"` (D-250, `hrtf_core::auto`, docs/SURROUND.md) is the one-node alternative: a 7.1 sink whose CONTENT selects
+  the stereo upmix (only FL/FR sound; bit-identical to the stereo node), 5.1 or 7.1; switching rules in D-251.
 * **Block adaption** (`adapter.rs`, D-024): core block B fixed (default 128). Quantum q a multiple of B: the core runs q/B
   times on the PipeWire buffers, 0 added latency. Otherwise a preallocated FIFO adds P = B - gcd(q, B) samples (q = 64:
   64 = 1.33 ms; q = 100: 124), the minimum for constant latency; P is logged loudly and reported in `status`
@@ -128,7 +130,8 @@ Evidence: `evidence/m1-2026-11-02.md` (reproduce with `tools/m1_evidence.sh`). D
   anti-phase rejection. Per bin: linear interpolation between band centres; mono direct signal panned between the two bracketing
   virtual sources of a 5° grid (37 KEMAR directions, -90…+90), ambience (x − direct) to ±110° at -3 dB. Gains are applied
   once at FDL entry, so each virtual source is an exact LTI convolution of its feed. Defaults: 8 bands, 20 ms smoothing,
-  coupling 0.5, direct exponent 0.5, width 90°.
+  coupling 0.5, direct exponent 0.5, width 90°. Pan position -> azimuth by the pan image law (D-240, `pan_center` 0.5:
+  mild pans stay near the centre, hard pans at ±90°; DESIGN-upmix-v2 §9).
 
 ## M1 findings and open questions (honest status)
 1. **Upmix is exact for single panned sources**, including transients: a click at any pan comes out as the plain HRIR

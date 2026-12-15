@@ -22,7 +22,7 @@
 use crate::conv::{ConvError, Convolver, SharedFir2};
 use crate::layout::{resolve, Layout};
 use crate::room::{Room, RoomInfo, RoomParams};
-use crate::spatial::{SourceModel, UpmixParams, Upmixer};
+use crate::spatial::{SourceModel, UpmixMode, UpmixParams, UpmixSynth, Upmixer};
 use crate::Hrtf;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
@@ -136,14 +136,14 @@ const BUTTER4_Q: [f64; 2] = [0.541_196_100_146_197, 1.306_562_964_876_376_5];
 
 /// LFE: 4th-order Butterworth low-pass (two biquads), added equally to both ears.
 /// Causal IIR in the time domain: zero latency, no extra FFT partitions.
-struct Lfe {
+pub(crate) struct Lfe {
     channel: usize,
     gain: f64,
     stages: [Biquad; 2],
 }
 
 impl Lfe {
-    fn new(channel: usize, fs: f64, fc: f64, gain_db: f64) -> Self {
+    pub(crate) fn new(channel: usize, fs: f64, fc: f64, gain_db: f64) -> Self {
         Lfe {
             channel,
             gain: 10f64.powf(gain_db / 20.0),
@@ -154,7 +154,7 @@ impl Lfe {
         }
     }
     #[inline]
-    fn process_add(&mut self, x: &[f32], out_l: &mut [f32], out_r: &mut [f32]) {
+    pub(crate) fn process_add(&mut self, x: &[f32], out_l: &mut [f32], out_r: &mut [f32]) {
         for ((v, l), r) in x.iter().zip(out_l.iter_mut()).zip(out_r.iter_mut()) {
             let y0 = self.stages[0].tick(*v as f64);
             let y = self.stages[1].tick(y0) * self.gain;
@@ -163,7 +163,7 @@ impl Lfe {
         }
         self.stages.iter_mut().for_each(Biquad::flush);
     }
-    fn reset(&mut self) {
+    pub(crate) fn reset(&mut self) {
         self.stages.iter_mut().for_each(Biquad::reset);
     }
 }
@@ -295,13 +295,13 @@ impl Faults {
         self.internal.store(0, Ordering::Relaxed);
     }
     #[inline]
-    fn bump(c: &AtomicU64) {
+    pub(crate) fn bump(c: &AtomicU64) {
         c.fetch_add(1, Ordering::Relaxed);
     }
 }
 
 #[inline]
-fn all_finite(x: &[f32]) -> bool {
+pub(crate) fn all_finite(x: &[f32]) -> bool {
     // Branch-free reduction (vectorises): exponent all-ones <=> Inf/NaN.
     x.iter().fold(0u32, |acc, v| {
         acc | u32::from(v.to_bits() & 0x7f80_0000 == 0x7f80_0000)
@@ -515,6 +515,23 @@ impl crate::spatial::SourceModel for Calibrator<'_> {
     }
 }
 
+/// Resolved speakers and calibration gains of a fixed (non-stereo-split) layout, exactly as
+/// [`Renderer::new`] computes them for `layout` (D-033): `(speaker, linear gain)` per
+/// directional channel, LFE skipped. Setup only. Used by [`crate::auto`], whose 5.1 / 7.1
+/// states must match the fixed renderers bit for bit.
+pub(crate) fn fixed_layout_sources(
+    hrtf: &Hrtf,
+    sample_rate: f64,
+    layout: Layout,
+) -> Result<Vec<(crate::layout::Resolved, f64)>, ConvError> {
+    let mut cal = Calibrator::new(hrtf, sample_rate, None)?;
+    let targets = layout.calibration_targets();
+    resolve(layout, &hrtf.set)
+        .into_iter()
+        .map(|s| Ok((s, cal.gain(s.measurement, targets[s.channel])?)))
+        .collect()
+}
+
 /// One virtual source of the engine.
 #[derive(Debug, Clone)]
 pub struct SourceInfo {
@@ -633,7 +650,17 @@ impl Renderer {
             Engine::Fixed(Box::new(Convolver::new(cfg.block, &irs, &gains)?))
         };
         let hrir_partitions = set.ir_len().div_ceil(cfg.block);
-        let eq = SharedFir2::new(cfg.block, &hrtf.eq_fir, 1.0)?;
+        let mut eq = SharedFir2::new(cfg.block, &hrtf.eq_fir, 1.0)?;
+        // Junction match (D-202): only behind the adaptive upmix's `xfade` synthesis (`bin`
+        // stays the shipped path, bit-identical).
+        let up = &cfg.upmix_params;
+        eq.set_junction_match(
+            layout == Layout::Stereo
+                && cfg.upmix
+                && up.mode != UpmixMode::Passthrough
+                && up.synth == UpmixSynth::Xfade
+                && up.junction_match,
+        );
         let lfe = layout
             .lfe_index()
             .map(|ch| Lfe::new(ch, sample_rate, cfg.lfe_cutoff_hz, cfg.lfe_gain_db));
@@ -708,7 +735,8 @@ impl Renderer {
         self.faults.clear();
     }
 
-    fn reset_state(&mut self) {
+    /// Clear all signal state, keep the fault counters ([`crate::auto`] parks an engine).
+    pub(crate) fn reset_state(&mut self) {
         self.engine.reset();
         self.eq.reset();
         if let Some(l) = &mut self.lfe {
@@ -925,6 +953,11 @@ mod tests {
     /// at every w. Binaural content: its w = 0 end is the relocate render (content-coloured,
     /// up to +1.1 dB, pre-existing), so the bound is 0.5 dB around the straight line (dB)
     /// between the two ends (the split's own cross-term error, `KEEP_SPLIT_RHO`).
+    /// D-240 (pan image law): the binaural rows' bound is 0.75 dB (was 0.5). The narrower
+    /// centre renders a binaural source's relocated share nearer the kept one, so the two are
+    /// more coherent than `KEEP_SPLIT_RHO` assumes: measured worst 0.67 dB (bin 150, B = 64,
+    /// w = 0.5; 0.46 with `pan_center = 1`), while the w = 0 end improved (bin 30: -0.60 ->
+    /// 0.00). Forced partial weights only; pan / decorrelated rows keep 0.5 (measured <= 0.26).
     #[test]
     fn partial_split_level_probe() {
         use crate::levels::*;
@@ -994,7 +1027,8 @@ mod tests {
                     } else {
                         0.0
                     };
-                    assert!((t - base).abs() <= 0.5, "B={b} {name} w={w}: {t:+.2} dB");
+                    let bound = if name.starts_with("bin") { 0.75 } else { 0.5 };
+                    assert!((t - base).abs() <= bound, "B={b} {name} w={w}: {t:+.2} dB");
                 }
             }
         }

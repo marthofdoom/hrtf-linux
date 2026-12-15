@@ -1,0 +1,123 @@
+hrir:        MIT / KEMAR, normal pinna
+resample:    44100 -> 48000 Hz, len 512 -> 839, worst spill -71.6 dB
+lead trim:   18 samples (0.375 ms), dropped <= -64.1 dB re louder ear
+DF EQ:       9175 taps, tail cut -100.0 dB
+pinna:       strength 1, freq scale 1 (measured HRTF, transform off)
+itd:         scale 1 (measured HRTF, transform off)
+cal gain:    ambience @ 110°: -4.01 dB
+cal gain:    ambience @ -110°: -4.01 dB
+LF split:    LR4 250 Hz, direct delay 4 samples
+layout:      stereo
+upmix:       on, mode auto, synth xfade
+room:        off
+block:       128
+frames:      in 240000, out 249994
+output peak: -8.3 dBFS
+hrir:        MIT / KEMAR, normal pinna
+resample:    44100 -> 48000 Hz, len 512 -> 839, worst spill -71.6 dB
+lead trim:   18 samples (0.375 ms), dropped <= -64.1 dB re louder ear
+DF EQ:       9175 taps, tail cut -100.0 dB
+pinna:       strength 1, freq scale 1 (measured HRTF, transform off)
+itd:         scale 1 (measured HRTF, transform off)
+cal gain:    5.1 ch0 @ 30°: -4.47 dB
+cal gain:    5.1 ch1 @ -30°: -4.47 dB
+cal gain:    5.1 ch2 @ 0°: -4.37 dB
+cal gain:    5.1 ch4 @ 110°: -4.85 dB
+cal gain:    5.1 ch5 @ -110°: -4.85 dB
+cal gain:    7.1 ch0 @ 30°: -4.97 dB
+cal gain:    7.1 ch1 @ -30°: -4.97 dB
+cal gain:    7.1 ch2 @ 0°: -4.86 dB
+cal gain:    7.1 ch4 @ 150°: -3.42 dB
+cal gain:    7.1 ch5 @ -150°: -3.42 dB
+cal gain:    7.1 ch6 @ 90°: -5.63 dB
+cal gain:    7.1 ch7 @ -90°: -5.63 dB
+LF split:    LR4 250 Hz, direct delay 4 samples
+layout:      auto (7.1 input, content detected; D-250)
+detected:        0.000 s  stereo (start)
+detected:        2.499 s  5.1
+transitions: 1
+upmix:       on, mode auto, synth xfade
+room:        off
+block:       128
+frames:      in 336000, out 345994
+output peak: -7.8 dBFS
+hrir:        MIT / KEMAR, normal pinna
+resample:    44100 -> 48000 Hz, len 512 -> 839, worst spill -71.6 dB
+lead trim:   18 samples (0.375 ms), dropped <= -64.1 dB re louder ear
+DF EQ:       9175 taps, tail cut -100.0 dB
+pinna:       strength 1, freq scale 1 (measured HRTF, transform off)
+itd:         scale 1 (measured HRTF, transform off)
+cal gain:    5.1 ch0 @ 30°: -4.47 dB
+cal gain:    5.1 ch1 @ -30°: -4.47 dB
+cal gain:    5.1 ch2 @ 0°: -4.37 dB
+cal gain:    5.1 ch4 @ 110°: -4.85 dB
+cal gain:    5.1 ch5 @ -110°: -4.85 dB
+cal gain:    7.1 ch0 @ 30°: -4.97 dB
+cal gain:    7.1 ch1 @ -30°: -4.97 dB
+cal gain:    7.1 ch2 @ 0°: -4.86 dB
+cal gain:    7.1 ch4 @ 150°: -3.42 dB
+cal gain:    7.1 ch5 @ -150°: -3.42 dB
+cal gain:    7.1 ch6 @ 90°: -5.63 dB
+cal gain:    7.1 ch7 @ -90°: -5.63 dB
+LF split:    LR4 250 Hz, direct delay 4 samples
+layout:      auto (7.1 input, content detected; D-250)
+detected:        0.000 s  stereo (start)
+detected:        2.499 s  5.1
+detected:        6.499 s  7.1
+transitions: 2
+upmix:       on, mode auto, synth xfade
+room:        off
+block:       128
+frames:      in 432000, out 441994
+output peak: -7.8 dBFS
+hrir:        MIT / KEMAR, normal pinna
+resample:    44100 -> 48000 Hz, len 512 -> 839, worst spill -71.6 dB
+lead trim:   18 samples (0.375 ms), dropped <= -64.1 dB re louder ear
+DF EQ:       9175 taps, tail cut -100.0 dB
+pinna:       strength 1, freq scale 1 (measured HRTF, transform off)
+itd:         scale 1 (measured HRTF, transform off)
+cal gain:    ch0 @ 30°: -4.97 dB
+cal gain:    ch1 @ -30°: -4.97 dB
+cal gain:    ch2 @ 0°: -4.86 dB
+cal gain:    ch4 @ 150°: -3.42 dB
+cal gain:    ch5 @ -150°: -3.42 dB
+cal gain:    ch6 @ 90°: -5.63 dB
+cal gain:    ch7 @ -90°: -5.63 dB
+layout:      7.1
+upmix:       on, mode auto, synth xfade
+room:        off
+block:       128
+frames:      in 192000, out 201994
+output peak: -12.3 dBFS
+hrir:        MIT / KEMAR, normal pinna
+resample:    44100 -> 48000 Hz, len 512 -> 839, worst spill -71.6 dB
+lead trim:   18 samples (0.375 ms), dropped <= -64.1 dB re louder ear
+DF EQ:       9175 taps, tail cut -100.0 dB
+pinna:       strength 1, freq scale 1 (measured HRTF, transform off)
+itd:         scale 1 (measured HRTF, transform off)
+cal gain:    ch0 @ 30°: -4.47 dB
+cal gain:    ch1 @ -30°: -4.47 dB
+cal gain:    ch2 @ 0°: -4.37 dB
+cal gain:    ch4 @ 110°: -4.85 dB
+cal gain:    ch5 @ -110°: -4.85 dB
+layout:      5.1
+upmix:       on, mode auto, synth xfade
+room:        off
+block:       128
+frames:      in 192000, out 201994
+output peak: -13.2 dBFS
+hrir:        MIT / KEMAR, normal pinna
+resample:    44100 -> 48000 Hz, len 512 -> 839, worst spill -71.6 dB
+lead trim:   18 samples (0.375 ms), dropped <= -64.1 dB re louder ear
+DF EQ:       9175 taps, tail cut -100.0 dB
+pinna:       strength 1, freq scale 1 (measured HRTF, transform off)
+itd:         scale 1 (measured HRTF, transform off)
+cal gain:    ambience @ 110°: -4.01 dB
+cal gain:    ambience @ -110°: -4.01 dB
+LF split:    LR4 250 Hz, direct delay 4 samples
+layout:      stereo
+upmix:       on, mode auto, synth xfade
+room:        off
+block:       128
+frames:      in 192000, out 201994
+output peak: -16.8 dBFS

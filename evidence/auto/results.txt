@@ -1,0 +1,76 @@
+================ layout auto ================
+status: {'state': 'running', 'layout': '8 ch [FL FR FC LFE RL RR SL SR] -> core 7.1 (exact)', 'layout_mode': 'auto', 'detected': 'stereo', 'layout_warning': False, 'quantum': 1024, 'adapter_latency_samples': 0}
+pactl: Sample Specification: float32le 8ch 48000Hz Channel Map: front-left,front-right,front-center,lfe,rear-left,rear-right,side-left,side-right 
+ports: FL FR FC LFE RL RR SL SR 
+probe like winepulse, PULSE_SINK=hrtf.sink (hrtfctl run):
+    Using sample spec 'float32le 8ch 48000Hz', channel map 'front-left,front-right,front-center,lfe,rear-left,rear-right,side-left,side-right'.
+    Connected to device hrtf.sink (index: 55, suspended: no).
+probe like winepulse, hrtf.sink is the DEFAULT sink (tray Enable), no PULSE_SINK: default = hrtf.sink
+    Using sample spec 'float32le 8ch 48000Hz', channel map 'front-left,front-right,front-center,lfe,rear-left,rear-right,side-left,side-right'.
+    Connected to device hrtf.sink (index: 55, suspended: no).
+-- stereo stream: must be the STEREO node's upmix render
+[st-pw] null vs offline: {"lag_samples": 51200, "null_residual_db_re_peak": -240.0, "null_residual_rms_db_re_rms": -240.0, "level_L_vs_ref_db": 0.0, "level_R_vs_ref_db": 0.0, "pass": true}
+    detected after: stereo
+[st-pulse] null vs offline: {"lag_samples": 49152, "null_residual_db_re_peak": -240.0, "null_residual_rms_db_re_rms": -240.0, "level_L_vs_ref_db": 0.0, "level_R_vs_ref_db": 0.0, "pass": true}
+    {'detected': 'stereo', 'auto_transitions': 0}
+-- 5.1 stream (RL RR), per-channel bursts: offline auto render and the fixed 5.1 render
+    offline detected:        0.000 s  stereo (start)
+    offline detected:        2.499 s  5.1
+    offline transitions: 1
+[a6] null vs offline: {"lag_samples": 49152, "null_residual_db_re_peak": -240.0, "null_residual_rms_db_re_rms": -240.0, "level_L_vs_ref_db": 0.0, "level_R_vs_ref_db": 0.0, "pass": true}
+    right after: {'detected': '5.1', 'auto_transitions': 1}
+   5.1 with SL SR labels:
+[a6side] null vs offline: {"lag_samples": 50176, "null_residual_db_re_peak": -240.0, "null_residual_rms_db_re_rms": -240.0, "level_L_vs_ref_db": 0.0, "level_R_vs_ref_db": 0.0, "pass": true}
+    stream gone -> detected stereo again (no-stream hint)
+-- 7.1 stream
+    offline transitions: 1
+    offline detected:        0.000 s  stereo (start)
+    offline detected:        2.499 s  5.1
+    offline detected:        6.499 s  7.1
+    offline transitions: 2
+[a8] null vs offline: {"lag_samples": 49152, "null_residual_db_re_peak": -240.0, "null_residual_rms_db_re_rms": -240.0, "level_L_vs_ref_db": 0.0, "level_R_vs_ref_db": 0.0, "pass": true}
+    {'detected': '7.1', 'auto_transitions': 6}
+    stream gone -> detected stereo again
+-- 7.1 noise on all channels from the start: the fixed 7.1 render
+[n8] null vs offline: {"lag_samples": 49152, "null_residual_db_re_peak": -96.8, "null_residual_rms_db_re_rms": -111.0, "level_L_vs_ref_db": -0.0, "level_R_vs_ref_db": -0.0, "pass": true}
+[n6] null vs offline: {"lag_samples": 49152, "null_residual_db_re_peak": -98.4, "null_residual_rms_db_re_rms": -112.3, "level_L_vs_ref_db": -0.0, "level_R_vs_ref_db": -0.0, "pass": true}
+[n2] null vs offline: {"lag_samples": 49152, "null_residual_db_re_peak": -100.0, "null_residual_rms_db_re_rms": -114.5, "level_L_vs_ref_db": -0.0, "level_R_vs_ref_db": -0.0, "pass": true}
+-- mixture: a stereo app (20 s) + a 5.1 stream (per-channel bursts) into the same sink
+    stereo app alone: stereo
+    after the 5.1 stream ended (stereo app still playing): 5.1
+    6 s later: 5.1
+    mode changes during the mixture: 1 (1 = promoted once, never flapped)
+    all streams gone -> detected stereo again
+    log: hrtf-pw[info]: auto layout: content detected as 5.1 (1 mode changes since the engine started)
+    log: hrtf-pw[info]: auto layout: content detected as stereo (2 mode changes since the engine started)
+    log: hrtf-pw[info]: auto layout: content detected as 5.1 (3 mode changes since the engine started)
+    log: hrtf-pw[info]: auto layout: content detected as stereo (4 mode changes since the engine started)
+    log: hrtf-pw[info]: auto layout: content detected as 5.1 (5 mode changes since the engine started)
+    log: hrtf-pw[info]: auto layout: content detected as 7.1 (6 mode changes since the engine started)
+    log: hrtf-pw[info]: auto layout: content detected as stereo (7 mode changes since the engine started)
+    log: hrtf-pw[info]: auto layout: content detected as 7.1 (9 mode changes since the engine started)
+    log: hrtf-pw[info]: auto layout: content detected as stereo (10 mode changes since the engine started)
+    log: hrtf-pw[info]: auto layout: content detected as 5.1 (11 mode changes since the engine started)
+    log: hrtf-pw[info]: auto layout: content detected as stereo (12 mode changes since the engine started)
+    log: hrtf-pw[info]: auto layout: content detected as 5.1 (13 mode changes since the engine started)
+-- control: the same 7.1 noise through a FIXED layout = 7.1 node (harness residual of a stream that starts mid-quantum)
+[n8-fixed] null vs offline: {"lag_samples": 50176, "null_residual_db_re_peak": -96.8, "null_residual_rms_db_re_rms": -111.0, "level_L_vs_ref_db": -0.0, "level_R_vs_ref_db": -0.0, "pass": true}
+
+================ CPU / xruns (20 s continuous noise) ================
+layout stereo, 2 ch noise: process CPU 5.00 % of one core  {'detected': '', 'quantum': 2048, 'dsp_load_avg_pct': 4.8374, 'dsp_max_us': 2995.222, 'no_input': 0, 'no_output': 0, 'oversize': 0, 'transitional': 15}  RSS 43768 kB
+layout auto, 2 ch noise: process CPU 5.17 % of one core  {'detected': 'stereo', 'quantum': 2048, 'dsp_load_avg_pct': 4.8868, 'dsp_max_us': 2295.644, 'no_input': 0, 'no_output': 0, 'oversize': 0, 'transitional': 9}  RSS 44824 kB
+layout auto, 6 ch noise: process CPU 1.94 % of one core  {'detected': '5.1', 'quantum': 2048, 'dsp_load_avg_pct': 1.7959, 'dsp_max_us': 961.281, 'no_input': 0, 'no_output': 0, 'oversize': 0, 'transitional': 9}  RSS 44908 kB
+layout auto, 8 ch noise: process CPU 2.50 % of one core  {'detected': '7.1', 'quantum': 2048, 'dsp_load_avg_pct': 2.3561, 'dsp_max_us': 1335.446, 'no_input': 0, 'no_output': 0, 'oversize': 0, 'transitional': 9}  RSS 45048 kB
+layout 7.1, 8 ch noise: process CPU 2.17 % of one core  {'detected': '', 'quantum': 2048, 'dsp_load_avg_pct': 2.0068, 'dsp_max_us': 1137.874, 'no_input': 0, 'no_output': 0, 'oversize': 0, 'transitional': 7}  RSS 27408 kB
+
+================ hrtfctl run with [node] layout = auto ================
+    PULSE_SINK=hrtf.sink
+    Sample Specification: float32le 8ch 48000Hz
+    Channel Map: front-left,front-right,front-center,lfe,rear-left,rear-right,side-left,side-right
+    Using sample spec 'float32le 8ch 48000Hz', channel map 'front-left,front-right,front-center,lfe,rear-left,rear-right,side-left,side-right'.
+    Connected to device hrtf.sink (index: 593, suspended: no).
+    layout: 8 ch [FL FR FC LFE RL RR SL SR] -> core 7.1 (exact)
+    layout_warning: false
+    layout_mode: auto
+    detected: stereo
+exit 0

@@ -3,3 +3,4 @@ target/
 !data/**/*.wav
 evidence/*.wav
 dist/
+__pycache__/

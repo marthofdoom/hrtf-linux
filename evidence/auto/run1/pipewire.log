@@ -1,0 +1,4 @@
+[E][14:50:24.748865] spa.dbus     | [          dbus.c:  333 impl_connection_get()] Failed to connect to session bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[E][14:50:24.749021] mod.portal   | [ module-portal.c:  318 pipewire__module_init()] Failed to connect to session bus: Input/output error
+[E][14:50:24.750100] spa.dbus     | [          dbus.c:  333 impl_connection_get()] Failed to connect to session bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[E][14:50:24.750129] mod.jackdbus-detect | [module-jackdbus-:  393 pipewire__module_init()] Failed to connect to session bus: Input/output error

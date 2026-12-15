@@ -1,0 +1,10 @@
+ 15:43:06 up 22:53,  1 user,  load average: 12.17, 25.87, 33.27
+q=1024 B=128 60s: node quantum 1024 adapter 0 dsp_load avg 6.9087 % max 4485.467 us; cycles 2581 transitional 0 no_input 0; pw-top ERR delta {'hlg.null': 0, 'hlg.hrtf.output': 0, 'hlg.hrtf': 0, 'hlg.src': 0}
+q=256 B=128 60s: node quantum 256 adapter 0 dsp_load avg 9.8349 % max 3267.113 us; cycles 10318 transitional 0 no_input 0; pw-top ERR delta {'hlg.null': 0, 'hlg.hrtf.output': 0, 'hlg.hrtf': 0, 'hlg.src': 10}
+q=128 B=128 60s: node quantum 128 adapter 0 dsp_load avg 10.9964 % max 1539.65 us; cycles 20636 transitional 0 no_input 0; pw-top ERR delta {'hlg.null': 0, 'hlg.hrtf.output': 16, 'hlg.hrtf': 0, 'hlg.src': 103}
+q=64 B=64 60s: node quantum 64 adapter 0 dsp_load avg 11.4824 % max 1145.376 us; cycles 41272 transitional 0 no_input 0; pw-top ERR delta {'hlg.null': 0, 'hlg.hrtf.output': 182, 'hlg.hrtf': 8, 'hlg.src': 590}
+q=32 B=32 60s: node quantum 32 adapter 0 dsp_load avg 16.8427 % max 663.499 us; cycles 82226 transitional 0 no_input 0; pw-top ERR delta {'hlg.null': 0, 'hlg.hrtf.output': 1235, 'hlg.hrtf': 489, 'hlg.src': 1827}
+q=64 B=128 60s: node quantum 64 adapter 64 dsp_load avg 10.4107 % max 545.017 us; cycles 41221 transitional 0 no_input 0; pw-top ERR delta {'hlg.null': 7, 'hlg.hrtf.output': 478, 'hlg.hrtf': 76, 'hlg.src': 388}
+ 15:49:02 up 22:59,  1 user,  load average: 11.58, 16.04, 26.34
+
+[exited with code 0]

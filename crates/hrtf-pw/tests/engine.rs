@@ -68,6 +68,7 @@ fn spec(layout: Layout, block: usize, max_q: usize, gen: u64) -> EngineSpec {
         max_quantum: max_q,
         fade_samples: 64,
         start_dry: false,
+        auto: None,
     }
 }
 
@@ -283,4 +284,52 @@ fn rt_swap_transitional_and_zero_alloc() {
     assert_eq!(n, 0);
     assert_eq!(shared.counters().transitional, 2);
     assert!(shared.counters().dsp_cycles > 0);
+}
+
+/// `layout = "auto"` (D-250) through the engine: a 7.1 plan whose content decides. Stereo
+/// content is the stereo layout's render bit for bit, 5.1 content the 5.1 layout's; the
+/// detected mode is published; a non-7.1 plan falls back to its fixed renderer.
+#[test]
+fn auto_engine_detects_and_matches_the_fixed_layouts() {
+    let b = 128;
+    let auto_spec = |layout| {
+        let mut s = spec(layout, b, 1024, 1);
+        s.auto = Some(hrtf_core::AutoParams::default());
+        s
+    };
+    let n = 1024 * 24;
+    for (content, layout, code) in [(2usize, Layout::Stereo, 1u32), (6, Layout::Surround51, 2)] {
+        let mut x: Vec<Vec<f32>> = (0..8).map(|c| noise(n, 70 + c as u64)).collect();
+        for ch in x.iter_mut().skip(content) {
+            ch.fill(0.0);
+        }
+        let (rl, rr) = reference(layout, b, &x[..content]);
+        for q in [128usize, 1024] {
+            let mut e = Engine::new(hrtf(), &auto_spec(Layout::Surround71)).unwrap();
+            assert!(e.is_auto());
+            assert_eq!(e.detected(), (1, 0), "starts as stereo");
+            let (l, r) = run_engine(&mut e, &x, &vec![q; n / q], false);
+            assert!(
+                l == rl[..l.len()] && r == rr[..r.len()],
+                "content {content} q {q}"
+            );
+            assert_eq!(e.detected().0, code);
+            // The hint is plumbed through (silence + no streams -> stereo again).
+            e.set_no_streams(true);
+            let z = vec![vec![0f32; 1024 * 16]; 8];
+            run_engine(&mut e, &z, &[1024; 16], false);
+            assert_eq!(e.detected().0, 1);
+        }
+    }
+    // Negotiated format is not 7.1: the plan's own fixed renderer, loudly logged by the node.
+    assert!(!Engine::new(hrtf(), &auto_spec(Layout::Stereo))
+        .unwrap()
+        .is_auto());
+    assert!(!Engine::new(hrtf(), &auto_spec(Layout::Surround51))
+        .unwrap()
+        .is_auto());
+    let mut fixed = Engine::new(hrtf(), &spec(Layout::Surround71, b, 1024, 1)).unwrap();
+    assert!(!fixed.is_auto());
+    fixed.set_no_streams(true);
+    assert_eq!(fixed.detected(), (0, 0));
 }

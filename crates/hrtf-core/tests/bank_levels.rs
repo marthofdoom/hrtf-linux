@@ -319,6 +319,27 @@ fn upmix_pink_level_all_blocks_and_mirror_symmetry() {
     }
 }
 
+/// Local `level_of` using the BANK synthesis (shadows the glob-imported default-config one).
+fn level_of(
+    hrtf: &hrtf_core::Hrtf,
+    layout: Layout,
+    upmix: bool,
+    coh: Coherence,
+    shape: Shape,
+    block: usize,
+) -> Result<[f64; 2], String> {
+    let fs = hrtf.sample_rate();
+    let n = period_for(fs);
+    let inputs = make_inputs(layout, shape, coh, n, fs);
+    let cfg = bank_cfg(layout, upmix, block);
+    let lti = !(layout == Layout::Stereo && upmix);
+    if lti && coh == Coherence::Decorrelated && inputs.len() > 1 {
+        level_db_power_sum(hrtf, cfg, &inputs)
+    } else {
+        level_db(hrtf, cfg, &inputs)
+    }
+}
+
 // ---- D-140: this file is a generated copy of `levels.rs` run with `upmix_synth = bank`
 // (same gates). Regenerate with the snippet in evidence/edge-fix-progress.md.
 #[allow(dead_code)]

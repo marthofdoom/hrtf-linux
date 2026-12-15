@@ -1,0 +1,15 @@
+B=64 fc 1000: 0 / 864 cases muted []
+B=64 fc 1250: 0 / 864 cases muted []
+B=64 fc 1600: 0 / 864 cases muted []
+B=64 fc 2000: 0 / 864 cases muted []
+B=128 fc 1000: 0 / 864 cases muted []
+B=128 fc 1250: 0 / 864 cases muted []
+B=64: 5184 cases; largest window dominance (16.152275, 125.0, 0.0, 57, 77, true)
+B=128 fc 1600: 0 / 864 cases muted []
+B=128 fc 2000: 0 / 864 cases muted []
+B=256 fc 1000: 0 / 864 cases muted []
+B=256 fc 1250: 0 / 864 cases muted []
+B=256 fc 1600: 0 / 864 cases muted []
+B=256 fc 2000: 0 / 864 cases muted []
+B=128: 5184 cases; largest window dominance (12.622324, 145.0, -30.0, 121, 77, true)
+B=256: 5184 cases; largest window dominance (18.665966, 55.0, 30.0, 0, 77, true)

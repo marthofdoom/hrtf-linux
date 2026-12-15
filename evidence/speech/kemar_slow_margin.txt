@@ -1,0 +1,6 @@
+  worst 11.2 dB (voice120 az330 el-20 drr0)
+  worst 12.6 dB (voice210 az334 el40 drr0)
+  worst 9.1 dB (pink-syll az240 el-20 drr0)
+  worst 0.0 dB ()
+  worst 0.0 dB ()
+all directions: worst slow-mute dominance 12.6 dB (voice210 az334 el40 drr0); verdicts: []

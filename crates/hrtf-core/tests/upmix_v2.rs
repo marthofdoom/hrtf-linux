@@ -9,7 +9,7 @@
 mod common;
 use common::*;
 use hrtf_core::levels::*;
-use hrtf_core::{Layout, RenderConfig, Renderer, UpmixMode, UpmixParams};
+use hrtf_core::{Layout, RenderConfig, Renderer, UpmixMode, UpmixParams, UpmixSynth};
 
 fn cfg(b: usize, mode: UpmixMode) -> RenderConfig {
     let mut c = RenderConfig::new(Layout::Stereo, true, b);
@@ -232,7 +232,14 @@ fn relocate_fingerprint(b: usize) -> u64 {
     l.extend(noise(n, 32, 0.3));
     r.extend(noise(n, 33, 0.3));
     l[n + 5000] = 0.9;
-    let mut rl = Renderer::new(kemar(), FS, cfg(b, UpmixMode::Relocate)).unwrap();
+    let mut c = cfg(b, UpmixMode::Relocate);
+    // The pre-v2 relocate path is the per-bin synthesis (`bin`, bit-identical; D-200 made
+    // `xfade` the default, its goldens are `edge::xfade_golden_fingerprints`).
+    c.upmix_params.synth = UpmixSynth::Bin;
+    // ... with the pre-D-240 pan law (`pan_center = 1`, bit-identical; the default law
+    // changes the placement, its goldens are in `edge::xfade_golden_fingerprints`).
+    c.upmix_params.pan_center = 1.0;
+    let mut rl = Renderer::new(kemar(), FS, c).unwrap();
     let (ol, or) = run(&mut rl, &[l, r]);
     fnv(fnv(0xcbf2_9ce4_8422_2325, &ol), &or)
 }

@@ -1,0 +1,6 @@
+== B=64
+report identical to r1 (= pre-D-195)
+== B=128
+report identical to r1 (= pre-D-195)
+== B=256
+report identical to r1 (= pre-D-195)

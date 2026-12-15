@@ -28,7 +28,10 @@ fn per_layout_levels_vs_plain_playback() {
         ("pink", 0.1, 0.5),
         ("oct 125 Hz", 1.5, 1.5),
         ("oct 1 kHz", 2.5, 2.5),
-        ("oct 4 kHz", 2.0, 4.0),
+        // Upmix 4.0 -> 4.75 (D-203): `xfade` -4.10 / -4.25; the shipped `bin`'s -3.42 / -3.64
+        // counted its block-edge spurious energy (13 % of the output power outside 2-8 kHz);
+        // in band the two agree within 0.1 dB (tests/edge.rs `xfade_in_band_level_vs_bin`).
+        ("oct 4 kHz", 2.0, 4.75),
         ("oct 8 kHz", 6.5, 3.5),
         ("tone 1 kHz", 3.5, 3.5),
         ("tone 60 Hz", 0.5, 0.5),

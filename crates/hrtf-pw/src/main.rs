@@ -61,10 +61,11 @@ macro_rules! log {
 const USAGE: &str = "\
 hrtf-pw - PipeWire HRTF sink node (M2)
 
-USAGE: hrtf-pw [--config PATH] [--name NODE] [--description TEXT] [--layout stereo|mono|5.1|7.1]
+USAGE: hrtf-pw [--config PATH] [--name NODE] [--description TEXT] [--layout auto|stereo|mono|5.1|7.1]
                [--block N] [--bypass on|off] [--upmix on|off] [--hrir PATH]
                [--target NODE|none|@previous] [--socket PATH] [--force-quantum N]
                [--exit-when-idle[=GRACE_SECS]]
+  --layout        auto = a 7.1 sink whose content decides: stereo upmix, 5.1 or 7.1 (D-250)
   --config        TOML file (default: $XDG_CONFIG_HOME/hrtf-linux/hrtf.toml if present, else built-ins)
   --target        output target: a node name, 'none' (no autoconnect; link by hand), '@previous'
                   (the sink that was default before `hrtfctl on`, from its state file); default: session manager
@@ -131,7 +132,7 @@ fn parse_args() -> Result<Opts, String> {
             "name" => cfg.name = v.clone(),
             "description" => cfg.description = v.clone(),
             "layout" => {
-                cfg.layout = Layout::parse(v).ok_or_else(|| format!("--layout {v}"))?;
+                cfg.set_layout(v).map_err(|e| format!("--{e}"))?;
             }
             "block" => cfg.block = v.parse().map_err(|_| format!("--block {v}"))?,
             "bypass" => cfg.bypass = onoff(k, v)?,
@@ -260,6 +261,8 @@ enum Req {
 #[derive(Default)]
 struct WorkerInfo {
     gen: u64,
+    /// The engine detects its layout from the content (D-250).
+    auto: bool,
     plan: String,
     plan_warning: bool,
     rate: u32,
@@ -383,6 +386,7 @@ impl Worker {
         render.lfe_gain_db = self.cfg.lfe_gain_db;
         render.upmix_params.mode = self.cfg.upmix_mode;
         render.upmix_params.synth = self.cfg.upmix_synth;
+        render.upmix_params.pan_center = self.cfg.pan_center;
         // Validated at config load (non-RT); the room is off by default (D-110).
         render.room = match self.cfg.room_params() {
             Ok(p) => p,
@@ -396,11 +400,21 @@ impl Worker {
             max_quantum: self.cfg.max_quantum,
             fade_samples: self.cfg.fade_samples(rate),
             start_dry: true,
+            auto: self.cfg.auto_layout.then(hrtf_core::AutoParams::default),
         };
         let engine = match Engine::new(hrtf, &spec) {
             Ok(e) => e,
             Err(e) => return self.fail(gen, e),
         };
+        let auto = engine.is_auto();
+        if self.cfg.auto_layout && !auto {
+            log!(
+                "WARN",
+                "layout = \"auto\" needs the 7.1 format it advertises, but {desc} was negotiated: \
+                 no content detection, rendering it as fixed {}",
+                plan.layout.name()
+            );
+        }
         let faults = engine.faults();
         if let Err(e) = self.to_rt.put(Box::new(engine)) {
             drop(e); // cannot happen: emptied above, only this thread puts
@@ -409,13 +423,19 @@ impl Worker {
         let ms = t0.elapsed().as_secs_f64() * 1e3;
         log!(
             "info",
-            "engine gen {gen} ready in {ms:.0} ms: block {}, upmix {}, max quantum {}",
+            "engine gen {gen} ready in {ms:.0} ms: block {}, upmix {}, max quantum {}{}",
             self.cfg.block,
-            self.cfg.upmix && plan.layout == Layout::Stereo,
-            self.cfg.max_quantum
+            self.cfg.upmix && (plan.layout == Layout::Stereo || auto),
+            self.cfg.max_quantum,
+            if auto {
+                ", layout auto (content detected: stereo upmix | 5.1 | 7.1)"
+            } else {
+                ""
+            }
         );
         let mut i = self.info.lock().unwrap_or_else(|p| p.into_inner());
         i.gen = gen;
+        i.auto = auto;
         i.plan = desc;
         i.plan_warning = plan.kind.is_warning();
         i.rate = rate;
@@ -499,6 +519,16 @@ impl StatusCtx {
             .bool("dry_active", c.dry_active)
             .str("layout", &i.plan)
             .bool("layout_warning", i.plan_warning)
+            .str("layout_mode", self.cfg.layout_name())
+            .str(
+                "detected",
+                // What an auto engine takes the content for; "" for a fixed layout.
+                hrtf_core::Detected::from_code(c.detected)
+                    .filter(|_| i.auto && engine_ok)
+                    .map(|d| d.name())
+                    .unwrap_or(""),
+            )
+            .num("auto_transitions", c.auto_transitions)
             .num("rate", c.engine_rate)
             .num("graph_rate", c.graph_rate)
             .num("block", c.block)
@@ -508,6 +538,7 @@ impl StatusCtx {
             .bool("upmix", self.cfg.upmix)
             .str("upmix_mode", self.cfg.upmix_mode.name())
             .str("upmix_synth", self.cfg.upmix_synth.name())
+            .float("pan_center", self.cfg.pan_center)
             .str("room", self.cfg.room_preset().name())
             .float("pinna_strength", self.cfg.pinna.strength)
             .float("pinna_smooth_oct", self.cfg.pinna.smooth_oct)
@@ -606,6 +637,16 @@ impl Monitor {
                 "engine swapped in (gen {}), fading in",
                 c.active_gen
             );
+        }
+        if c.detected != p.detected && c.detected != 0 {
+            if let Some(d) = hrtf_core::Detected::from_code(c.detected) {
+                log!(
+                    "info",
+                    "auto layout: content detected as {} ({} mode changes since the engine started)",
+                    d.name(),
+                    c.auto_transitions
+                );
+            }
         }
         if c.quantum != p.quantum && c.quantum != 0 {
             log!("info", "quantum {} (block {})", c.quantum, c.block);
@@ -1163,7 +1204,7 @@ fn run(opts: Opts) -> Result<(), String> {
         "node '{}' ({}) up: sink {} [{}], block {}, bypass {}, output target {}",
         cfg.name,
         cfg.description,
-        cfg.layout.name(),
+        cfg.layout_name(),
         pos_str.join(" "),
         cfg.block,
         cfg.bypass,
@@ -1187,9 +1228,33 @@ fn run(opts: Opts) -> Result<(), String> {
     let started = Instant::now();
     let idle_ml = mainloop.clone();
     let mon_links = Rc::clone(&links);
+    let hint_links = Rc::clone(&links);
+    let hint_capture = capture.clone();
+    // Consecutive 1 s ticks without a stream linked to the sink (auto layout hint).
+    let unlinked_ticks = std::cell::Cell::new(0u32);
     let timer = mainloop.loop_().add_timer(move |_| {
         let mut monitor = monitor.borrow_mut();
         let before = monitor.warned_rate;
+        // Auto layout (D-251): once no other node has been linked to the sink for two
+        // ticks, the engine may fall back to stereo at the next silence without the long
+        // wait. Only a hint: the RT thread reads one atomic.
+        {
+            let cap_id = hint_capture.node_id();
+            let linked = hint_links
+                .borrow()
+                .values()
+                .any(|&(out, inp)| inp == cap_id && out != cap_id);
+            let n = if linked {
+                0
+            } else {
+                unlinked_ticks.get().saturating_add(1)
+            };
+            unlinked_ticks.set(n);
+            mon_status
+                .shared
+                .no_streams
+                .store(n >= 2, Ordering::Relaxed);
+        }
         // The idle clock only runs once an engine is built (a slow HRIR prepare must not
         // count as idleness while the wrapper is still waiting), capped at 60 s.
         let engine_up = mon_status

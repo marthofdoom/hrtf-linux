@@ -41,6 +41,13 @@ pub struct Shared {
     pub dsp_ns_max: AtomicU64,
     /// Sum of graph cycle periods (ns) over the same cycles (for a load figure).
     pub period_ns_sum: AtomicU64,
+    /// `layout = "auto"` (D-250): what the active engine takes the content for
+    /// (`hrtf_core::Detected::code`; 0 = the engine is not an auto engine).
+    pub detected: AtomicU32,
+    /// Mode changes of the auto engine since it was built.
+    pub auto_transitions: AtomicU64,
+    /// Main-loop hint for the auto engine: no stream is linked to the sink (D-251).
+    pub no_streams: AtomicBool,
 }
 
 /// Plain copy of the counters.
@@ -67,6 +74,8 @@ pub struct Counters {
     pub dsp_ns_sum: u64,
     pub dsp_cycles: u64,
     pub period_ns_sum: u64,
+    pub detected: u32,
+    pub auto_transitions: u64,
 }
 
 impl Shared {
@@ -99,6 +108,8 @@ impl Shared {
             dsp_ns_sum: self.dsp_ns_sum.load(r),
             dsp_cycles: self.dsp_cycles.load(r),
             period_ns_sum: self.period_ns_sum.load(r),
+            detected: self.detected.load(r),
+            auto_transitions: self.auto_transitions.load(r),
         }
     }
 

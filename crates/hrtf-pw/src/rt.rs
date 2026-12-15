@@ -94,8 +94,12 @@ impl RtState {
                 } else {
                     None
                 };
+                e.set_no_streams(self.shared.no_streams.load(Ordering::Relaxed));
                 let rep = e.run(inputs, frames, out_l, out_r, bypass);
                 let s = &self.shared;
+                let (det, tr) = e.detected();
+                s.detected.store(det, Ordering::Relaxed);
+                s.auto_transitions.store(tr, Ordering::Relaxed);
                 if let Some(t0) = t0 {
                     let ns = t0.elapsed().as_nanos() as u64;
                     s.dsp_ns_sum.fetch_add(ns, Ordering::Relaxed);

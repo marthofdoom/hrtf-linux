@@ -19,9 +19,14 @@ pub struct NodeConfig {
     pub lfe_gain_db: f64,
     /// `[render] upmix_mode`: auto (default) | relocate | passthrough. Read at node start only.
     pub upmix_mode: UpmixMode,
-    /// `[render] upmix_synth`: bin (default, shipped) | bank (opt-in, no block-edge crackle,
-    /// ~1.85x CPU, weaker on mixtures; D-140). Read at node start only.
+    /// `[render] upmix_synth`: xfade (default, D-200: per-bin gains crossfaded on consistent
+    /// frames + junction match) | bin (the pre-D-200 per-bin synthesis, block-edge crackle) |
+    /// bank (opt-in, no crackle, ~1.85x CPU, weaker on mixtures; D-140). Read at node start only.
     pub upmix_synth: hrtf_core::UpmixSynth,
+    /// `[render] pan_center` (D-240): centre slope of the stereo pan image law, 0.25..=1.0,
+    /// default 0.5 (a mild level pan stays a mild offset); 1.0 = the pre-D-240 law. Hard pans
+    /// reach +-90 deg for every value. Read at node start only.
+    pub pan_center: f64,
     /// `[render] room` (D-110..D-112): None = not given (the headphone class decides).
     pub room: Option<RoomPreset>,
     /// `[render] room_<param>` overrides, applied in order to the effective preset.
@@ -38,6 +43,10 @@ pub struct NodeConfig {
     pub description: String,
     /// Channel layout the sink advertises.
     pub layout: Layout,
+    /// `[node] layout = "auto"` (D-250): the sink advertises 7.1 (`layout` is then
+    /// `Surround71`) and the renderer decides from the signal whether the content is
+    /// stereo (stereo upmix), 5.1 or 7.1 (`hrtf_core::auto`).
+    pub auto_layout: bool,
     /// Core block B (power of two, 16..=8192).
     pub block: usize,
     pub bypass: bool,
@@ -66,6 +75,7 @@ impl Default for NodeConfig {
             lfe_gain_db: -6.0,
             upmix_mode: UpmixMode::default(),
             upmix_synth: hrtf_core::UpmixSynth::default(),
+            pan_center: hrtf_core::UpmixParams::default().pan_center,
             room: None,
             room_overrides: Vec::new(),
             pinna: PinnaParams::default(),
@@ -74,6 +84,7 @@ impl Default for NodeConfig {
             name: "hrtf.sink".into(),
             description: "HRTF Spatial Audio".into(),
             layout: Layout::Stereo,
+            auto_layout: false,
             block: 128,
             bypass: false,
             max_quantum: 8192,
@@ -151,7 +162,14 @@ impl NodeConfig {
                     "upmix_synth" => {
                         let m = want_str(v, k)?;
                         c.upmix_synth = hrtf_core::UpmixSynth::parse(m)
-                            .ok_or_else(|| format!("[render] upmix_synth '{m}': bin|bank"))?;
+                            .ok_or_else(|| format!("[render] upmix_synth '{m}': xfade|bin|bank"))?;
+                    }
+                    "pan_center" => {
+                        let x = want_f64(v, k)?;
+                        if !(0.25..=1.0).contains(&x) {
+                            return Err(format!("[render] pan_center {x}: must be in 0.25..=1.0"));
+                        }
+                        c.pan_center = x;
                     }
                     "room" => {
                         let r = want_str(v, k)?;
@@ -192,8 +210,7 @@ impl NodeConfig {
                     "description" => c.description = want_str(v, k)?.to_string(),
                     "layout" => {
                         let l = want_str(v, k)?;
-                        c.layout = Layout::parse(l)
-                            .ok_or_else(|| format!("[node] layout '{l}': mono|stereo|5.1|7.1"))?;
+                        c.set_layout(l).map_err(|e| format!("[node] {e}"))?;
                     }
                     "block" => c.block = want_usize(v, k)?,
                     "bypass" => c.bypass = want_bool(v, k)?,
@@ -222,6 +239,28 @@ impl NodeConfig {
         let text = std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
         let base = path.parent().unwrap_or(Path::new("."));
         NodeConfig::parse(&text, base).map_err(|e| format!("{}: {e}", path.display()))
+    }
+
+    /// `stereo|mono|5.1|7.1`, or `auto` (7.1 sink + content detection, D-250).
+    pub fn set_layout(&mut self, l: &str) -> Result<(), String> {
+        if l == "auto" {
+            self.layout = Layout::Surround71;
+            self.auto_layout = true;
+        } else {
+            self.layout = Layout::parse(l)
+                .ok_or_else(|| format!("layout '{l}': auto|stereo|mono|5.1|7.1"))?;
+            self.auto_layout = false;
+        }
+        Ok(())
+    }
+
+    /// The configured `layout` value as written (`auto` or the fixed layout's name).
+    pub fn layout_name(&self) -> &'static str {
+        if self.auto_layout {
+            "auto"
+        } else {
+            self.layout.name()
+        }
     }
 
     pub fn validate(&self) -> Result<(), String> {
@@ -488,6 +527,14 @@ mod tests {
         assert!(NodeConfig::parse("[node]\nblok = 64\n", Path::new(".")).is_err());
         assert!(NodeConfig::parse("[node]\nblock = 100\n", Path::new(".")).is_err());
         assert!(NodeConfig::parse("[node]\nlayout = \"quad\"\n", Path::new(".")).is_err());
+        // auto = a 7.1 sink with content detection (D-250).
+        let c = NodeConfig::parse("[node]\nlayout = \"auto\"\n", Path::new(".")).unwrap();
+        assert!(c.auto_layout);
+        assert_eq!(c.layout, Layout::Surround71);
+        assert_eq!(c.layout_name(), "auto");
+        let c = NodeConfig::parse("[node]\nlayout = \"5.1\"\n", Path::new(".")).unwrap();
+        assert!(!c.auto_layout);
+        assert_eq!(c.layout_name(), "5.1");
         assert!(NodeConfig::parse("[node]\nmax_quantum = 64\n", Path::new(".")).is_err());
         assert_eq!(NodeConfig::default().fade_samples(48000), 480);
         let c = NodeConfig::parse("[node]\nidle_grace_s = 8\n", Path::new(".")).unwrap();
@@ -495,19 +542,47 @@ mod tests {
         assert!(NodeConfig::parse("[node]\nidle_grace_s = 0\n", Path::new(".")).is_err());
     }
 
-    /// `[render] upmix_synth` (D-140): default bin, both values parse, unknown is a loud error.
+    /// `[render] pan_center` (D-240): default 0.5, range 0.25..=1.0, loud errors.
+    #[test]
+    fn pan_center_key() {
+        let p = |t: &str| NodeConfig::parse(t, Path::new("/x"));
+        assert_eq!(p("").unwrap().pan_center, 0.5);
+        assert_eq!(
+            p("").unwrap().pan_center,
+            hrtf_core::UpmixParams::default().pan_center
+        );
+        for (s, v) in [("1", 1.0), ("1.0", 1.0), ("0.25", 0.25), ("0.7", 0.7)] {
+            let c = p(&format!("[render]\npan_center = {s}\n")).unwrap();
+            assert_eq!(c.pan_center, v);
+        }
+        for bad in ["0.2", "0", "-0.5", "1.01", "nan", "inf"] {
+            let e = p(&format!("[render]\npan_center = {bad}\n")).unwrap_err();
+            assert!(
+                e.contains("pan_center") && e.contains("0.25..=1.0"),
+                "{bad}: {e}"
+            );
+        }
+        assert!(p("[render]\npan_center = \"wide\"\n").is_err());
+    }
+
+    /// `[render] upmix_synth` (D-140, D-200): default xfade, every value parses, unknown is a
+    /// loud error.
     #[test]
     fn upmix_synth_key() {
         use hrtf_core::UpmixSynth;
         let p = |t: &str| NodeConfig::parse(t, Path::new("."));
-        assert_eq!(p("").unwrap().upmix_synth, UpmixSynth::Bin);
-        for (s, m) in [("bin", UpmixSynth::Bin), ("bank", UpmixSynth::Bank)] {
+        assert_eq!(p("").unwrap().upmix_synth, UpmixSynth::Xfade);
+        for (s, m) in [
+            ("bin", UpmixSynth::Bin),
+            ("bank", UpmixSynth::Bank),
+            ("xfade", UpmixSynth::Xfade),
+        ] {
             let c = p(&format!("[render]\nupmix_synth = \"{s}\"\n")).unwrap();
             assert_eq!(c.upmix_synth, m);
             assert_eq!(c.upmix_synth.name(), s);
         }
         let e = p("[render]\nupmix_synth = \"fir\"\n").unwrap_err();
-        assert!(e.contains("bin|bank"), "{e}");
+        assert!(e.contains("xfade|bin|bank"), "{e}");
         assert!(p("[render]\nupmix_synth = 1\n").is_err());
     }
 

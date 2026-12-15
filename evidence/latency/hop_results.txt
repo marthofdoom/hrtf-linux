@@ -1,0 +1,17 @@
+# 2026-11-24, isolated PipeWire 1.4.2 (/tmp/hlg/lat, null-audio-sink driver, no RT), hop.sh Q B MODE
+# offset = rec(path via hrtf.sink -> hrtf.output -> hlg.null) - rec(direct src -> hlg.null), same source, same cycle, same recorder
+q=128  B=128 bypass: offset 0     (adapter 0)
+q=1024 B=128 bypass: offset 0     (adapter 0)
+q=256  B=128 bypass: offset 0
+q=64   B=128 bypass: offset 64    (adapter 64 = B - gcd(q,B))
+q=64   B=64  bypass: offset 0
+q=32   B=64  bypass: start-up drop (adapter 32)
+q=128  B=128 wet:    offset 13    (= HRIR onset at 10 % threshold, 0.27 ms)
+q=64   B=64  wet:    offset 13
+q=1024 B=128 wet:    offset 13
+q=32   B=32  wet:    offset 13
+# Artefact found on the way: with an ASYNC consumer (pw-record) at the end of the hrtf path the offset is exactly 1 quantum
+# (128 / 1024): pw-cat and pw-record are node.async=true and every link touching an async node adds 1 quantum (PipeWire
+# docs, latency page). pw-loopback shows the same +128 at q=128. With a driver (device/null sink) as consumer: 0.
+# Live device (Eitr 2, read-only /proc/asound/card2/pcm0p/sub0/status, 200 samples, graph q=1024, period 512, headroom 512):
+# ALSA delay min 1995 / p50 2507 / max 3029 frames = 41.6 / 52.2 / 63.1 ms

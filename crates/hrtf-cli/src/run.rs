@@ -24,23 +24,135 @@ pub struct Parsed {
     pub no_inherit_lease: bool,
     /// `--no-env` / HRTF_LINUX_NO_ENV: do not set PIPEWIRE_NODE/PULSE_SINK in the child.
     pub no_env: bool,
+    /// `--latency low` / HRTF_LINUX_LATENCY=low: give the child PULSE_PROP with
+    /// `pulse.min.req=48/48000` (Wine/Proton then uses a 10 ms period instead of 26.7 ms).
+    /// Independent of the hrtf node: applied on every launch path.
+    pub latency_low: bool,
+    /// The parent's PULSE_PROP (non-empty), kept so the low-latency value is appended to it.
+    pub parent_pulse_prop: Option<String>,
+    /// Set when HRTF_LINUX_LATENCY held an invalid value (ignored, default used): the launch
+    /// must not fail over it, so `run_inner` prints this on stderr and logs it.
+    pub latency_warning: Option<String>,
+    /// Leading `NAME=value` words before the command (like `env`, D-192): extra environment
+    /// for the child. Only the first run of assignments is taken; later words are the
+    /// command's own arguments.
+    pub assigns: Vec<(String, String)>,
     pub cmd: Vec<String>,
+}
+
+/// `NAME=value` with NAME matching `[A-Za-z_][A-Za-z0-9_]*`.
+fn parse_assign(w: &str) -> Option<(String, String)> {
+    let (k, v) = w.split_once('=')?;
+    let mut ch = k.chars();
+    let first = ch.next()?;
+    if !(first.is_ascii_alphabetic() || first == '_')
+        || !ch.all(|c| c.is_ascii_alphanumeric() || c == '_')
+    {
+        return None;
+    }
+    Some((k.to_string(), v.to_string()))
+}
+
+/// Index where the command (or its leading assignments) starts: after `--`, after the
+/// options, or at the first word not starting with `-`. Only used for log redaction.
+fn command_start(argv: &[String]) -> usize {
+    let mut i = 0;
+    while i < argv.len() {
+        let a = argv[i].as_str();
+        if a == "--" {
+            return i + 1;
+        }
+        if !a.starts_with('-') {
+            return i;
+        }
+        i += if matches!(a, "--profile" | "--name" | "--latency") {
+            2
+        } else {
+            1
+        };
+    }
+    argv.len()
+}
+
+/// `argv` for the log with the values of leading `NAME=value` words masked (names only).
+fn redact_argv(argv: &[String]) -> Vec<String> {
+    let start = command_start(argv);
+    let mut out = argv.to_vec();
+    for w in out.iter_mut().skip(start) {
+        match parse_assign(w) {
+            Some((k, _)) => *w = format!("{k}=<value hidden>"),
+            None => break,
+        }
+    }
+    out
 }
 
 fn env_flag(env: &dyn Fn(&str) -> Option<String>, k: &str) -> bool {
     env(k).is_some_and(|v| !matches!(v.as_str(), "" | "0" | "false"))
 }
 
-/// `[--profile P] [--name N] [--no-inherit-lease] [--no-env] [--] cmd args...`. Options end at `--` or at the first
-/// argument not starting with `-` (so `hrtfctl run %command%` works too). Everything
-/// from there on is the command, verbatim. Flags beat the env vars.
+fn parse_latency(v: &str) -> Result<bool, CliError> {
+    match v.to_ascii_lowercase().as_str() {
+        "" | "default" => Ok(false),
+        "low" => Ok(true),
+        _ => Err(CliError::Usage(format!(
+            "invalid latency mode '{v}' (allowed: default, low)"
+        ))),
+    }
+}
+
+/// The PULSE_PROP value for `--latency low`: the parent's value (if any) plus ours.
+const LOW_LATENCY_PROP: &str = "pulse.min.req=48/48000";
+
+/// Environment the latency mode adds to the child on EVERY launch path (empty for default).
+fn latency_env(p: &Parsed) -> Vec<(String, String)> {
+    if !p.latency_low {
+        return vec![];
+    }
+    let v = match p.parent_pulse_prop.as_deref().filter(|s| !s.is_empty()) {
+        Some(parent) => format!("{parent} {LOW_LATENCY_PROP}"),
+        None => LOW_LATENCY_PROP.to_string(),
+    };
+    vec![("PULSE_PROP".to_string(), v)]
+}
+
+/// Child env that does not depend on the node: latency mode, then the user's own
+/// assignments LAST so they win (as with `env A=1 cmd`).
+fn base_env(p: &Parsed) -> Vec<(String, String)> {
+    let mut e = latency_env(p);
+    e.extend(p.assigns.iter().cloned());
+    e
+}
+
+/// `[--profile P] [--name N] [--latency default|low] [--no-inherit-lease] [--no-env] [--] [NAME=value...] cmd args...`.
+/// Options end at `--` or at the first argument not starting with `-` (so `hrtfctl run
+/// %command%` works too). Leading `NAME=value` words are environment assignments for the
+/// child, like `env` (D-192); everything from the first other word on is the command,
+/// verbatim. Flags beat the env vars.
 pub fn parse(argv: &[String], env: &dyn Fn(&str) -> Option<String>) -> Result<Parsed, CliError> {
+    // An invalid HRTF_LINUX_LATENCY must never block a game launch: warn, use default.
+    let (env_latency_low, latency_warning) =
+        match parse_latency(&env("HRTF_LINUX_LATENCY").unwrap_or_default()) {
+            Ok(b) => (b, None),
+            Err(CliError::Usage(m)) => (
+                false,
+                Some(format!(
+                    "HRTF_LINUX_LATENCY ignored, using default: {}",
+                    m.replace("invalid latency mode", "invalid value")
+                )),
+            ),
+            Err(e) => return Err(e),
+        };
     let mut p = Parsed {
         name: env("HRTF_LINUX_NAME").filter(|s| !s.is_empty()),
         profile: env("HRTF_LINUX_PROFILE").filter(|s| !s.is_empty()),
         off: env_flag(env, "HRTF_LINUX_OFF"),
         no_inherit_lease: env_flag(env, "HRTF_LINUX_NO_INHERIT"),
         no_env: env_flag(env, "HRTF_LINUX_NO_ENV"),
+        latency_low: env_latency_low,
+        parent_pulse_prop: env("PULSE_PROP").filter(|s| !s.is_empty()),
+        latency_warning,
+        assigns: vec![],
         cmd: vec![],
     };
     let mut i = 0;
@@ -70,7 +182,7 @@ pub fn parse(argv: &[String], env: &dyn Fn(&str) -> Option<String>) -> Result<Pa
             Some((k, v)) => (k, Some(v.to_string())),
             None => (a, None),
         };
-        if !matches!(key, "--profile" | "--name") {
+        if !matches!(key, "--profile" | "--name" | "--latency") {
             return Err(CliError::Usage(format!(
                 "unknown option '{a}' (put `--` before the command)"
             )));
@@ -89,9 +201,15 @@ pub fn parse(argv: &[String], env: &dyn Fn(&str) -> Option<String>) -> Result<Pa
         }
         if key == "--profile" {
             p.profile = Some(v);
+        } else if key == "--latency" {
+            p.latency_low = parse_latency(&v)?;
         } else {
             p.name = Some(v);
         }
+        i += 1;
+    }
+    while let Some(kv) = argv.get(i).and_then(|w| parse_assign(w)) {
+        p.assigns.push(kv);
         i += 1;
     }
     p.cmd = argv[i..].to_vec();
@@ -337,8 +455,9 @@ impl Launcher for SystemLauncher {
         PENDING.store(0, Ordering::SeqCst);
         let t_launch = std::time::Instant::now();
         rlog(&format!(
-            "exec {prog:?} args={:?} extra_env={:?} inherit_fd={inherit_fd:?}",
-            args, env
+            "exec {prog:?} args={:?} extra_env={:?} (names only) inherit_fd={inherit_fd:?}",
+            args,
+            env.iter().map(|(k, _)| k.as_str()).collect::<Vec<_>>()
         ));
         for s in SIGS {
             // SAFETY: installing a handler that only touches atomics and calls kill.
@@ -575,7 +694,20 @@ impl<R: Runner, C: Control> Ctx<R, C> {
         setup: &NodeSetup,
         launcher: &mut dyn Launcher,
     ) -> Result<i32, CliError> {
-        let plain = |l: &mut dyn Launcher| l.launch(&p.cmd, &[], None).map_err(CliError::Fail);
+        if p.latency_low {
+            rlog(
+                if p.parent_pulse_prop
+                    .as_deref()
+                    .is_some_and(|s| !s.is_empty())
+                {
+                    "latency low: pulse.min.req=48/48000 appended to the parent's PULSE_PROP in the child"
+                } else {
+                    "latency low: child PULSE_PROP set (pulse.min.req=48/48000)"
+                },
+            );
+        }
+        let plain =
+            |l: &mut dyn Launcher| l.launch(&p.cmd, &base_env(p), None).map_err(CliError::Fail);
         if p.off {
             self.rnote("HRTF_LINUX_OFF set; running without hrtf".into());
             return plain(launcher);
@@ -602,7 +734,7 @@ impl<R: Runner, C: Control> Ctx<R, C> {
                 return plain(launcher);
             }
         };
-        let env: Vec<(String, String)> = if p.no_env {
+        let mut env: Vec<(String, String)> = if p.no_env {
             rlog("--no-env: PIPEWIRE_NODE/PULSE_SINK NOT set in the child");
             vec![]
         } else {
@@ -611,6 +743,8 @@ impl<R: Runner, C: Control> Ctx<R, C> {
                 ("PULSE_SINK".to_string(), self.name.clone()),
             ]
         };
+        // Latency mode, then the user's own assignments last so they win.
+        env.extend(base_env(p));
         // The child inherits the lease socket (D-061): the lease lives as long as ANY
         // descendant holds it, so launchers that background the real game and a SIGKILLed
         // wrapper both keep the node alive until the game itself is gone.
@@ -655,7 +789,8 @@ pub fn run(argv: &[String]) -> Result<u8, CliError> {
     let env = |k: &str| std::env::var(k).ok();
     open_run_log(&env);
     rlog(&format!(
-        "hrtfctl run start: argv={argv:?} cwd={:?} PIPEWIRE_NODE={:?} PULSE_SINK={:?} (set before us)",
+        "hrtfctl run start: argv={:?} cwd={:?} PIPEWIRE_NODE={:?} PULSE_SINK={:?} (set before us)",
+        redact_argv(argv),
         std::env::current_dir().ok(),
         env("PIPEWIRE_NODE"),
         env("PULSE_SINK")
@@ -671,9 +806,20 @@ pub fn run(argv: &[String]) -> Result<u8, CliError> {
 
 fn run_inner(argv: &[String], env: &dyn Fn(&str) -> Option<String>) -> Result<u8, CliError> {
     let p = parse(argv, env)?;
+    if let Some(w) = &p.latency_warning {
+        eprintln!("hrtfctl run: warning: {w}");
+        rlog(&format!("warning: {w}"));
+    }
     rlog(&format!(
-        "parsed: cmd={:?} profile={:?} name={:?} off={} no_inherit_lease={} no_env={}",
-        p.cmd, p.profile, p.name, p.off, p.no_inherit_lease, p.no_env
+        "parsed: cmd={:?} env_assignments={:?} (names only) profile={:?} name={:?} off={} no_inherit_lease={} no_env={} latency={}",
+        p.cmd,
+        p.assigns.iter().map(|(k, _)| k.as_str()).collect::<Vec<_>>(),
+        p.profile,
+        p.name,
+        p.off,
+        p.no_inherit_lease,
+        p.no_env,
+        if p.latency_low { "low" } else { "default" }
     ));
     let mut ctx = Ctx::<SystemRunner, SocketControl>::from_env(p.name.as_deref(), None)?;
     let exe_dir = std::env::current_exe()
@@ -927,6 +1073,95 @@ mod tests {
             cmd: v(cmd),
             ..Default::default()
         }
+    }
+
+    #[test]
+    fn leading_assignments_become_child_env() {
+        let kv = |k: &str, x: &str| (k.to_string(), x.to_string());
+        let p = parse(
+            &v(&[
+                "--",
+                "LD_PRELOAD=/x/y.so",
+                "PROTON_X=1",
+                "_e1=",
+                "game",
+                "A=2",
+                "--b",
+            ]),
+            &noenv,
+        )
+        .unwrap();
+        assert_eq!(
+            p.assigns,
+            vec![
+                kv("LD_PRELOAD", "/x/y.so"),
+                kv("PROTON_X", "1"),
+                kv("_e1", "")
+            ]
+        );
+        // an assignment-looking LATER argument stays an argument
+        assert_eq!(p.cmd, v(&["game", "A=2", "--b"]));
+        // after options and without `--`
+        let p = parse(&v(&["--no-env", "A=1", "game"]), &noenv).unwrap();
+        assert!(p.no_env);
+        assert_eq!((p.assigns, p.cmd), (vec![kv("A", "1")], v(&["game"])));
+        // `env` itself is a real program: its assignments are untouched
+        let p = parse(&v(&["--", "env", "FOO=1", "game"]), &noenv).unwrap();
+        assert!(p.assigns.is_empty());
+        // program names containing '=' that are not valid names stay programs
+        for prog in ["/opt/a=b/game", "./x=y", "-x=1", "1A=2", "a-b=1", "=1"] {
+            let p = parse(&v(&["--", "A=1", prog, "B=2"]), &noenv).unwrap();
+            assert_eq!(p.assigns, vec![kv("A", "1")], "{prog}");
+            assert_eq!(p.cmd, v(&[prog, "B=2"]), "{prog}");
+        }
+        // only assignments: no command
+        assert!(matches!(
+            parse(&v(&["--", "A=1"]), &noenv),
+            Err(CliError::Usage(_))
+        ));
+    }
+
+    #[test]
+    fn assignments_are_redacted_in_the_log_line() {
+        let r = redact_argv(&v(&[
+            "--no-env",
+            "--",
+            "SECRET=hunter2",
+            "B=2",
+            "game",
+            "C=3",
+        ]));
+        assert_eq!(
+            r,
+            v(&[
+                "--no-env",
+                "--",
+                "SECRET=<value hidden>",
+                "B=<value hidden>",
+                "game",
+                "C=3"
+            ])
+        );
+        let r = redact_argv(&v(&["--name", "n", "A=1", "g"]));
+        assert_eq!(r, v(&["--name", "n", "A=<value hidden>", "g"]));
+    }
+
+    #[test]
+    fn assignments_reach_launcher_with_and_without_hrtf() {
+        let kv = |k: &str, x: &str| (k.to_string(), x.to_string());
+        let (mut c, leases) = ctx(vec![Some("running")], true, FakeRun::default());
+        let mut l = launcher(&leases, 0);
+        let mut p = pr(&["game"]);
+        p.assigns = vec![kv("A", "1"), kv("PULSE_SINK", "mine")];
+        c.run_cmd(&p, &setup(), &mut l).unwrap();
+        let (_, env, _) = &l.seen[0];
+        assert!(env.contains(&kv("A", "1")));
+        assert_eq!(env.last(), Some(&kv("PULSE_SINK", "mine")), "user wins");
+        // HRTF_LINUX_OFF: plain run still gets them
+        p.off = true;
+        let mut l = launcher(&leases, 0);
+        c.run_cmd(&p, &setup(), &mut l).unwrap();
+        assert_eq!(l.seen[0].1, p.assigns);
     }
 
     #[test]
@@ -1280,13 +1515,205 @@ mod tests {
         };
         let p = parse(&v(&["g"]), &env).unwrap();
         assert!(p.no_inherit_lease && p.no_env);
-        let env0 = |_: &str| Some("0".to_string());
+        let env0 = |k: &str| (k != "HRTF_LINUX_LATENCY").then(|| "0".to_string());
         let p = parse(&v(&["g"]), &env0).unwrap();
         assert!(!p.no_inherit_lease && !p.no_env);
         assert!(matches!(
             parse(&v(&["--no-env=1", "g"]), &noenv),
             Err(CliError::Usage(_))
         ));
+    }
+
+    fn envf(pairs: &'static [(&'static str, &'static str)]) -> impl Fn(&str) -> Option<String> {
+        move |k: &str| {
+            pairs
+                .iter()
+                .find(|(n, _)| *n == k)
+                .map(|(_, v)| v.to_string())
+        }
+    }
+
+    #[test]
+    fn latency_parse_forms() {
+        assert!(!parse(&v(&["g"]), &noenv).unwrap().latency_low);
+        assert!(
+            parse(&v(&["--latency", "low", "g"]), &noenv)
+                .unwrap()
+                .latency_low
+        );
+        assert!(
+            parse(&v(&["--latency=low", "--", "g"]), &noenv)
+                .unwrap()
+                .latency_low
+        );
+        assert!(
+            !parse(&v(&["--latency", "default", "g"]), &noenv)
+                .unwrap()
+                .latency_low
+        );
+        // the value is not mistaken for the command (also in log redaction)
+        let p = parse(&v(&["--latency", "low", "A=1", "g"]), &noenv).unwrap();
+        assert_eq!(p.cmd, v(&["g"]));
+        assert_eq!(
+            redact_argv(&v(&["--latency", "low", "A=1", "g"]))[2],
+            "A=<value hidden>"
+        );
+        // env fallback, empty = default, flag beats env
+        let low = envf(&[("HRTF_LINUX_LATENCY", "low")]);
+        assert!(parse(&v(&["g"]), &low).unwrap().latency_low);
+        let empty = envf(&[("HRTF_LINUX_LATENCY", "")]);
+        assert!(!parse(&v(&["g"]), &empty).unwrap().latency_low);
+        assert!(
+            !parse(&v(&["--latency=default", "g"]), &low)
+                .unwrap()
+                .latency_low
+        );
+        // bad values are usage errors naming the allowed ones
+        for argv in [
+            v(&["--latency", "fast", "g"]),
+            v(&["--latency=", "g"]),
+            v(&["--latency"]),
+        ] {
+            assert!(
+                matches!(parse(&argv, &noenv), Err(CliError::Usage(_))),
+                "{argv:?}"
+            );
+        }
+        let bad = envf(&[("HRTF_LINUX_LATENCY", "fast")]);
+        // a bad ENV value never blocks the launch: default + a warning naming the allowed values
+        let p = parse(&v(&["g"]), &bad).unwrap();
+        assert!(!p.latency_low);
+        let w = p.latency_warning.unwrap();
+        assert!(w.contains("fast") && w.contains("default, low"), "{w}");
+        // case-insensitive, env and flag
+        let up = envf(&[("HRTF_LINUX_LATENCY", "LOW")]);
+        let p = parse(&v(&["g"]), &up).unwrap();
+        assert!(p.latency_low && p.latency_warning.is_none());
+        let cap = envf(&[("HRTF_LINUX_LATENCY", "Default")]);
+        assert!(!parse(&v(&["g"]), &cap).unwrap().latency_low);
+        assert!(
+            parse(&v(&["--latency", "LOW", "g"]), &noenv)
+                .unwrap()
+                .latency_low
+        );
+        // the flag with a bad value stays a usage error, even when the env value is bad too
+        assert!(matches!(
+            parse(&v(&["--latency", "fast", "g"]), &bad),
+            Err(CliError::Usage(_))
+        ));
+        // parent PULSE_PROP captured (non-empty only)
+        let pp = envf(&[("PULSE_PROP", "media.role=game")]);
+        assert_eq!(
+            parse(&v(&["g"]), &pp).unwrap().parent_pulse_prop.as_deref(),
+            Some("media.role=game")
+        );
+        let pe = envf(&[("PULSE_PROP", "")]);
+        assert_eq!(parse(&v(&["g"]), &pe).unwrap().parent_pulse_prop, None);
+    }
+
+    fn pulse_prop(env: &[(String, String)]) -> Vec<&str> {
+        env.iter()
+            .filter(|(k, _)| k == "PULSE_PROP")
+            .map(|(_, v)| v.as_str())
+            .collect()
+    }
+
+    #[test]
+    fn latency_default_adds_no_pulse_prop() {
+        let (mut c, leases) = ctx(vec![Some("running")], true, FakeRun::default());
+        let mut l = launcher(&leases, 0);
+        let mut p = pr(&["g"]);
+        p.parent_pulse_prop = Some("x=1".into());
+        c.run_cmd(&p, &setup(), &mut l).unwrap();
+        p.off = true;
+        c.run_cmd(&p, &setup(), &mut l).unwrap();
+        for (_, env, _) in &l.seen {
+            assert!(pulse_prop(env).is_empty(), "{env:?}");
+        }
+    }
+
+    #[test]
+    fn latency_low_applies_on_every_path() {
+        const LOW: &str = "pulse.min.req=48/48000";
+        // leased path
+        let (mut c, leases) = ctx(vec![Some("running")], true, FakeRun::default());
+        let mut l = launcher(&leases, 0);
+        let mut p = pr(&["g"]);
+        p.latency_low = true;
+        c.run_cmd(&p, &setup(), &mut l).unwrap();
+        assert_eq!(pulse_prop(&l.seen[0].1), vec![LOW]);
+        assert!(l.seen[0]
+            .1
+            .contains(&("PIPEWIRE_NODE".into(), "hrtf.sink".into())));
+        // lease failure -> plain
+        let (mut c, leases) = ctx(vec![Some("running")], false, FakeRun::default());
+        let mut l = launcher(&leases, 0);
+        c.run_cmd(&p, &setup(), &mut l).unwrap();
+        assert_eq!(pulse_prop(&l.seen[0].1), vec![LOW]);
+        assert!(!l.seen[0].1.iter().any(|(k, _)| k == "PIPEWIRE_NODE"));
+        // HRTF_LINUX_OFF
+        let (mut c, leases) = ctx(vec![Some("running")], true, FakeRun::default());
+        let mut l = launcher(&leases, 0);
+        let mut off = Parsed {
+            cmd: p.cmd.clone(),
+            latency_low: p.latency_low,
+            parent_pulse_prop: p.parent_pulse_prop.clone(),
+            ..Default::default()
+        };
+        off.off = true;
+        c.run_cmd(&off, &setup(), &mut l).unwrap();
+        assert_eq!(pulse_prop(&l.seen[0].1), vec![LOW]);
+        // --no-env: still set, no node hint
+        let mut l = launcher(&leases, 0);
+        let mut ne = Parsed {
+            cmd: p.cmd.clone(),
+            latency_low: p.latency_low,
+            parent_pulse_prop: p.parent_pulse_prop.clone(),
+            ..Default::default()
+        };
+        ne.no_env = true;
+        c.run_cmd(&ne, &setup(), &mut l).unwrap();
+        assert_eq!(
+            l.seen[0].1,
+            vec![("PULSE_PROP".to_string(), LOW.to_string())]
+        );
+        // merge with the parent's value
+        let mut l = launcher(&leases, 0);
+        let mut m = Parsed {
+            cmd: p.cmd.clone(),
+            latency_low: p.latency_low,
+            parent_pulse_prop: p.parent_pulse_prop.clone(),
+            ..Default::default()
+        };
+        m.parent_pulse_prop = Some("media.role=game".into());
+        c.run_cmd(&m, &setup(), &mut l).unwrap();
+        assert_eq!(
+            pulse_prop(&l.seen[0].1),
+            vec!["media.role=game pulse.min.req=48/48000"]
+        );
+        // the user's own PULSE_PROP wins (last)
+        let mut l = launcher(&leases, 0);
+        let mut u = Parsed {
+            cmd: m.cmd.clone(),
+            latency_low: true,
+            parent_pulse_prop: m.parent_pulse_prop.clone(),
+            ..Default::default()
+        };
+        u.assigns = vec![("PULSE_PROP".into(), "x=1".into())];
+        c.run_cmd(&u, &setup(), &mut l).unwrap();
+        let env = &l.seen[0].1;
+        assert_eq!(
+            env.last(),
+            Some(&("PULSE_PROP".to_string(), "x=1".to_string()))
+        );
+        let pp: Vec<usize> = (0..env.len())
+            .filter(|&i| env[i].0 == "PULSE_PROP")
+            .collect();
+        assert_eq!(pp.len(), 2);
+        assert!(env[pp[0]].1.ends_with(LOW), "ours first: {:?}", env[pp[0]]);
+        assert_eq!(env[pp[1]].1, "x=1", "the user's is the last PULSE_PROP");
+        let pos = |k: &str| env.iter().position(|(n, _)| n == k).unwrap();
+        assert!(pos("PIPEWIRE_NODE") < pp[0] && pos("PULSE_SINK") < pp[0]);
     }
 
     #[test]

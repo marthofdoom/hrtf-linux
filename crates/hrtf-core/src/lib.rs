@@ -3,6 +3,7 @@
 //! All setup (HRIR load, resample, EQ design, calibration, FFT planning, buffers) happens
 //! in constructors.
 
+pub mod auto; // layout = "auto": 7.1 input, content-detected stereo upmix / 5.1 / 7.1 (D-250)
 pub mod conv; // uniformly partitioned overlap-save FFT convolution (full-length HRIRs)
 pub mod eq; // setup-time: solid-angle weights, diffuse-field EQ, pink-weighted power
 pub mod itd; // setup-time ITD scaling (itd_scale, head size, D-160)
@@ -16,6 +17,7 @@ pub mod rt; // real-time thread helpers (FTZ/DAZ)
 pub mod sofa; // HRIR loading (.hrir converted from SOFA, D-005) + resample + lead trim
 pub mod spatial; // stereo upmix: direction estimation + direct/ambient split + placement
 
+pub use auto::{AutoParams, AutoRenderer, Detected};
 pub use eq::{DiffuseCurve, EqParams, PinkMeter};
 pub use itd::ItdReport;
 pub use layout::Layout;

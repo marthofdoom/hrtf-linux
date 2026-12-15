@@ -1,0 +1,1304 @@
+--- a/crates/hrtf-core/src/spatial.rs
++++ b/crates/hrtf-core/src/spatial.rs
+@@ -70,9 +70,12 @@
+ //! time-variation is kept small by one-pole smoothing of the covariances. Measured in
+ //! `tests/upmix.rs` (moving-pan sine discontinuity, click pre-echo) and `evidence/`.
+ //! That aliasing, and the per-block gain switch across all partitions, are the block-edge
+-//! "crackle" on dense content (D-140). The opt-in `UpmixSynth::Bank` synthesis
+-//! (`synthesise`) avoids both with a causal time-domain band bank and per-sample
+-//! crossfaded gains, at the costs documented in D-140 (CPU, mixtures).
++//! "crackle" on dense content (D-140). The default `UpmixSynth::Xfade` synthesis
++//! (`process_xf`, D-200) applies the same per-bin gains to consistent frames whose gains
++//! crossfade over each block (removes the switch; the aliasing is reduced by the junction
++//! match before the DF EQ, D-202). The opt-in `UpmixSynth::Bank` synthesis (`synthesise`)
++//! avoids both with a causal time-domain band bank and per-sample crossfaded gains, at the
++//! costs documented in D-140 (CPU, mixtures).
+ //!
+ //! # Gaming bias
+ //! Covariance smoothing is power-weighted, so a loud onset (footstep, shot) dominates
+@@ -349,24 +352,36 @@
+     /// content of its own takes over (a band with it decides itself, so a pan in one band
+     /// is never lifted by a binaural source in another). Default 1.
+     pub keep_coupling: f64,
+-    /// Synthesis of the adaptive upmix (D-140). `Bin` (default): per-bin gains on the
+-    /// overlap-save frame spectrum (the shipped path, bit-identical). `Bank` (opt-in): causal
+-    /// time-domain band bank with per-sample crossfaded gains: no block-edge crackle, but
+-    /// ~1.85x CPU on dense content and worse location on mixtures (class 5), see D-140.
++    /// Synthesis of the adaptive upmix (D-140, D-200). `Xfade` (default): the per-bin gains on
++    /// consistent frames, crossfaded over each block (+ `junction_match`): in-band block-edge
++    /// crackle mostly gone, location as `Bin`, 1.2-1.3x upmix CPU on dense content. `Bin`: per-bin
++    /// gains on the overlap-save frame spectrum (the pre-D-200 default, bit-identical; crackles).
++    /// `Bank` (opt-in): causal time-domain band bank with per-sample crossfaded gains: no
++    /// block-edge crackle, but ~1.85x CPU on dense content and worse location on mixtures
++    /// (class 5), see D-140.
+     pub synth: UpmixSynth,
+     /// Auto mode: slow raw mute (D-195, OPT-IN, default false): hard-panned smoothly rising
+     /// content such as a voice with its own reverb is relocated. Off by default because a
+     /// binaural sound on the voice's side during the verdict is relocated with it (Opus review
+     /// r1, D-198: fails D-028). false = the Stage 1.3 classifier exactly.
+     pub keep_slow_mute: bool,
++    /// Junction match of the HRTF stage's output blocks before the DF EQ (D-202,
++    /// `conv::SharedFir2::set_junction_match`): splices each block onto the previous one by
++    /// the measured inter-block mismatch (3-sample fade, zero-DC lobe). `xfade` synthesis
++    /// only (`bin` stays the shipped path; `bank` frames are consistent). Default true.
++    pub junction_match: bool,
+ }
+ 
+ /// Upmix synthesis, see [`UpmixParams::synth`].
+ #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+ pub enum UpmixSynth {
+-    #[default]
+     Bin,
+     Bank,
++    /// Per-bin gains on consistent frames (D-200): the per-bin law of `Bin`, applied to the
++    /// zero-padded halves of each frame so every block's gains crossfade (raised cosine)
++    /// from the previous block's; neighbouring overlap-save frames agree.
++    #[default]
++    Xfade,
+ }
+ 
+ impl UpmixSynth {
+@@ -374,6 +389,7 @@
+         match s {
+             "bin" => Some(UpmixSynth::Bin),
+             "bank" => Some(UpmixSynth::Bank),
++            "xfade" => Some(UpmixSynth::Xfade),
+             _ => None,
+         }
+     }
+@@ -381,6 +397,7 @@
+         match self {
+             UpmixSynth::Bin => "bin",
+             UpmixSynth::Bank => "bank",
++            UpmixSynth::Xfade => "xfade",
+         }
+     }
+ }
+@@ -433,8 +450,9 @@
+             keep_purity_hi: 0.45,
+             keep_hysteresis: 0.2,
+             keep_coupling: 1.0,
+-            synth: UpmixSynth::Bin,
++            synth: UpmixSynth::Xfade,
+             keep_slow_mute: false,
++            junction_match: true,
+         }
+     }
+ }
+@@ -994,6 +1012,122 @@
+     }
+ }
+ 
++/// Per-bin coefficients of one block (`xfade` synthesis, D-200): the `build_feeds` law with
++/// the HRTF share of the keep split folded in. Direct part to grid sources `j`, `j + 1`:
++/// `g = [j·L, j·R, (j+1)·L, (j+1)·R]`; ambience matrix `m = [m_LL, m_LR (= m_RL), m_RR]`;
++/// kept share `k`.
++#[derive(Clone, Copy, Debug, Default, PartialEq)]
++struct BinCoef {
++    j: u32,
++    g: [f32; 4],
++    m: [f32; 3],
++    k: f32,
++}
++
++/// State of the `xfade` synthesis (D-200), allocated only when selected. Each block's input
++/// x_n enters as its zero-padded spectrum `A_n = FFT([x_n, 0])` (2B); the analysis frame is
++/// `X_n = A_{n-1} + (-1)^k A_n` (= FFT([x_{n-1}, x_n])). The block is split by its crossfade
++/// ramp w (raised cosine from the previous block's gains to this block's, a jump at onsets):
++/// `V_n = FFT([w x_n, 0])`, `U_n = A_n - V_n`, both computed from `A_n` per bin (a cosine
++/// window is a two-neighbour spectral convolution: no extra FFT). Every feed frame is then
++/// `G_{n-2} U_{n-1} + G_{n-1} (V_{n-1} + (-1)^k U_n) + G_n (-1)^k V_n`, the spectrum of ONE
++/// signal per feed whose gains crossfade over each block: frame n's halves agree with frame
++/// n-1's and n+1's (no per-partition gain switch at the output block edge, D-140 mechanism 2).
++struct XfState {
++    /// Per channel: `A` of the previous block and of this block.
++    a_prev: [Spectrum; 2],
++    a_cur: [Spectrum; 2],
++    /// Per channel: ramp split (`U`, `V`) of the previous block and of this block.
++    u_prev: [Spectrum; 2],
++    v_prev: [Spectrum; 2],
++    u_cur: [Spectrum; 2],
++    v_cur: [Spectrum; 2],
++    /// Per-bin coefficients of the last three blocks (ring; `head` = this block).
++    coef: [Vec<BinCoef>; 3],
++    head: usize,
++    /// 2B input frame (second half always zero).
++    tmp: Vec<f32>,
++    /// Keep weights of the previous block (a classifier switch may jump the ramp).
++    wk_prev: Vec<f32>,
++    /// `e^{jπ/B}`: the raised-cosine ramp `0.5 - 0.5 cos(π (i + 1) / B)` in the 2B spectrum.
++    rot: (f32, f32),
++    /// Next block jumps to its coefficients (first block after construction/reset).
++    fresh: bool,
++}
++
++impl XfState {
++    fn new(bins: usize, nb: usize) -> Self {
++        let block = bins - 1;
++        let z = || [Spectrum::zeros(bins), Spectrum::zeros(bins)];
++        let th = std::f64::consts::PI / block as f64;
++        XfState {
++            a_prev: z(),
++            a_cur: z(),
++            u_prev: z(),
++            v_prev: z(),
++            u_cur: z(),
++            v_cur: z(),
++            coef: [
++                vec![BinCoef::default(); bins],
++                vec![BinCoef::default(); bins],
++                vec![BinCoef::default(); bins],
++            ],
++            head: 0,
++            tmp: vec![0.0; 2 * block],
++            wk_prev: vec![0.0; nb],
++            rot: (th.cos() as f32, th.sin() as f32),
++            fresh: true,
++        }
++    }
++    fn reset(&mut self) {
++        for x in [
++            &mut self.a_prev,
++            &mut self.a_cur,
++            &mut self.u_prev,
++            &mut self.v_prev,
++            &mut self.u_cur,
++            &mut self.v_cur,
++        ] {
++            x.iter_mut().for_each(Spectrum::clear);
++        }
++        self.coef
++            .iter_mut()
++            .for_each(|c| c.fill(BinCoef::default()));
++        self.wk_prev.fill(0.0);
++        self.fresh = true;
++    }
++}
++
++/// `U = (1 - s)(A - C)`, `V = A - U` for one channel, `C = FFT([c x, 0])` with the raised
++/// cosine `c(i) = 0.5 - 0.5 cos(π (i + 1) / B)`: `C[k] = A[k]/2 - (e^{jπ/B} A[k-1] +
++/// e^{-jπ/B} A[k+1]) / 4` (A real-signal spectrum: `A[-1] = conj A[1]`, `A[B+1] = conj
++/// A[B-1]`). The ramp is `w = s + (1 - s) c`: 0 just before the block, 1 at its last sample.
++fn ramp_split(a: &Spectrum, u: &mut Spectrum, v: &mut Spectrum, rot: (f32, f32), s: f32) {
++    let n = a.bins();
++    let (cr, ci) = rot;
++    let os = 1.0 - s;
++    let (ar, ai) = (&a.re[..n], &a.im[..n]);
++    let (ur, ui) = (&mut u.re[..n], &mut u.im[..n]);
++    let (vr, vi) = (&mut v.re[..n], &mut v.im[..n]);
++    let mut put = |k: usize, (pr, pi): (f32, f32), (qr, qi): (f32, f32)| {
++        // rot·A[k-1] + conj(rot)·A[k+1]
++        let sr = cr * (pr + qr) - ci * (pi - qi);
++        let si = cr * (pi + qi) + ci * (pr - qr);
++        let (xr, xi) = (ar[k], ai[k]);
++        let (cre, cim) = (0.5 * xr - 0.25 * sr, 0.5 * xi - 0.25 * si);
++        let (u0, u1) = (os * (xr - cre), os * (xi - cim));
++        ur[k] = u0;
++        ui[k] = u1;
++        vr[k] = xr - u0;
++        vi[k] = xi - u1;
++    };
++    put(0, (ar[1], -ai[1]), (ar[1], ai[1]));
++    for k in 1..n - 1 {
++        put(k, (ar[k - 1], ai[k - 1]), (ar[k + 1], ai[k + 1]));
++    }
++    put(n - 1, (ar[n - 2], ai[n - 2]), (ar[n - 2], -ai[n - 2]));
++}
++
+ pub struct Upmixer {
+     params: UpmixParams,
+     fft: BlockFft,
+@@ -1144,6 +1278,8 @@
+     kbin_lo: usize,
+     /// `bank` synthesis state (D-140); `None` = per-bin synthesis.
+     syn: Option<SynState>,
++    /// `xfade` synthesis state (D-200); `None` = another synthesis.
++    xf: Option<XfState>,
+     /// Per band + broadband: classifier diagnostics of the last block, see
+     /// [`Upmixer::classifier_diag`].
+     kdiag: Vec<[f32; 12]>,
+@@ -1353,8 +1489,11 @@
+         } else {
+             None
+         };
++        let xf = (p.synth == UpmixSynth::Xfade && p.mode != UpmixMode::Passthrough)
++            .then(|| XfState::new(bins, nb));
+         Ok(Upmixer {
+             syn,
++            xf,
+             params: p,
+             frames: [vec![0.0; 2 * block], vec![0.0; 2 * block]],
+             x: [Spectrum::zeros(bins), Spectrum::zeros(bins)],
+@@ -1513,7 +1652,6 @@
+     pub fn block(&self) -> usize {
+         self.fft.block()
+     }
+-
+     /// Clear all signal state (input history, covariances, estimates, FDLs) AND the
+     /// fault latch. No allocation.
+     pub fn reset(&mut self) {
+@@ -1558,6 +1696,9 @@
+         if let Some(sy) = &mut self.syn {
+             sy.reset();
+         }
++        if let Some(xf) = &mut self.xf {
++            xf.reset();
++        }
+         self.fault = false;
+     }
+ 
+@@ -1597,6 +1738,9 @@
+             self.acc[1].clear();
+             return false;
+         }
++        if self.xf.is_some() {
++            return self.process_xf(in_l, in_r);
++        }
+         let mut ok = true;
+         for ((frame, x), inp) in self.frames.iter_mut().zip(&mut self.x).zip([in_l, in_r]) {
+             frame.copy_within(b.., 0);
+@@ -2561,6 +2705,257 @@
+         ok
+     }
+ 
++    /// One block of the `xfade` synthesis (D-200, see [`XfState`]); analysis and classifier
++    /// are the `bin` path's, on the same frame spectrum (to rounding).
++    fn process_xf(&mut self, in_l: &[f32], in_r: &[f32]) -> bool {
++        let Some(mut xf) = self.xf.take() else {
++            return false;
++        };
++        let mut ok = true;
++        for (ch, inp) in [in_l, in_r].into_iter().enumerate() {
++            let b = inp.len();
++            xf.tmp[..b].copy_from_slice(inp);
++            ok &= self.fft.forward(&xf.tmp, &mut xf.a_cur[ch]);
++            let (p, c, x) = (&xf.a_prev[ch], &xf.a_cur[ch], &mut self.x[ch]);
++            let n = x.bins();
++            let (pr, pi, cr, ci) = (&p.re[..n], &p.im[..n], &c.re[..n], &c.im[..n]);
++            for (k, (xr, xi)) in x.re.iter_mut().zip(x.im.iter_mut()).enumerate() {
++                if k & 1 == 0 {
++                    *xr = pr[k] + cr[k];
++                    *xi = pi[k] + ci[k];
++                } else {
++                    *xr = pr[k] - cr[k];
++                    *xi = pi[k] - ci[k];
++                }
++            }
++        }
++        self.acc[0].clear();
++        self.acc[1].clear();
++        let keep = self.params.mode == UpmixMode::Auto;
++        self.analyse();
++        if keep {
++            self.mute_window(in_l, in_r);
++            self.classify();
++        }
++        // Ramp start: the onset rule's share (a jump at onsets, as in `bank`), or the
++        // classifier onset share when a keep weight moved.
++        let nb = self.est.len();
++        let mut s = self.onset;
++        if keep && self.wkeep != xf.wk_prev {
++            s = s.max(self.kfresh[..nb].iter().fold(0.0f64, |m, v| m.max(*v)) as f32);
++        }
++        xf.wk_prev.copy_from_slice(&self.wkeep);
++        let s = s.clamp(0.0, 1.0);
++        for ch in 0..2 {
++            ramp_split(
++                &xf.a_cur[ch],
++                &mut xf.u_cur[ch],
++                &mut xf.v_cur[ch],
++                xf.rot,
++                s,
++            );
++        }
++        // This block's coefficients into the ring (all three on the first block).
++        xf.head = (xf.head + 1) % 3;
++        let h = xf.head;
++        let bins = self.x[0].bins();
++        for k in 0..bins {
++            xf.coef[h][k] = self.bin_coef(k, keep);
++        }
++        if std::mem::replace(&mut xf.fresh, false) {
++            for k in 0..bins {
++                let c = xf.coef[h][k];
++                xf.coef[(h + 1) % 3][k] = c;
++                xf.coef[(h + 2) % 3][k] = c;
++            }
++        }
++        self.xf_feeds(&xf, keep);
++        // This block becomes the previous one (Vec swaps, no allocation).
++        std::mem::swap(&mut xf.a_prev, &mut xf.a_cur);
++        std::mem::swap(&mut xf.u_prev, &mut xf.u_cur);
++        std::mem::swap(&mut xf.v_prev, &mut xf.v_cur);
++        self.xf = Some(xf);
++        self.mac_all();
++        if !ok {
++            self.fault = true;
++            self.acc[0].clear();
++            self.acc[1].clear();
++            self.keep_active = false;
++        }
++        ok
++    }
++
++    /// Per-bin coefficients of bin `k` (`xfade`): the `build_feeds` / `split_keep` law, the
++    /// HRTF share `a_p(w_keep)` folded into the grid and ambience coefficients.
++    fn bin_coef(&self, k: usize, keep: bool) -> BinCoef {
++        let g = self.grid_fdls.len();
++        let umax = (g - 1) as f32;
++        let nb = self.est.len();
++        let b0 = self.bin_band[k];
++        let b1 = (b0 + 1).min(nb - 1);
++        let t = self.bin_t[k];
++        let (e0, e1) = (self.est[b0], self.est[b1]);
++        let lerp = |p: f32, q: f32| p + t * (q - p);
++        let gl = lerp(e0.g_l, e1.g_l);
++        let gr = lerp(e0.g_r, e1.g_r);
++        let mut w = lerp(e0.w, e1.w);
++        let n2 = gl * gl + gr * gr;
++        let (gl, gr) = if n2 > 1e-12 {
++            let inv = 1.0 / n2.sqrt();
++            (gl * inv, gr * inv)
++        } else {
++            w = 0.0;
++            (gl, gr)
++        };
++        let u = lerp(e0.u, e1.u).clamp(0.0, umax);
++        let j = (u.floor() as usize).min(g.saturating_sub(2));
++        let mu = u - j as f32;
++        let (w0, w1) = {
++            let ms = mu * mu * (3.0 - 2.0 * mu);
++            let (a, b) = (1.0 - ms, ms);
++            let rho = if g > 1 { self.pair_rho[j] } else { 1.0 };
++            let n2 = a * a + b * b + 2.0 * a * b * rho;
++            let inv = if n2 > 1e-12 { 1.0 / n2.sqrt() } else { 1.0 };
++            (a * inv, b * inv)
++        };
++        let alpha = {
++            let [all, arr, alr] = self.amb_pow[k];
++            let a = gl * gl * all + gr * gr * arr + 2.0 * gl * gr * alr;
++            let (c0, c1) = (self.grid_amb[j][k], self.grid_amb[(j + 1).min(g - 1)][k]);
++            let cl = w0 * c0[0] + w1 * c1[0];
++            let cr = w0 * c0[1] + w1 * c1[1];
++            let c = (gl * cl + gr * cr).max(0.0);
++            let one_m_w2 = (1.0 - w * w).max(0.0);
++            let al = if a > 1e-12 {
++                ((-w * c + (w * w * c * c + one_m_w2 * a * a).sqrt()) / a).clamp(0.0, 1.0)
++            } else {
++                one_m_w2.sqrt()
++            };
++            al * ((al - ALPHA_DEAD) / ALPHA_DEAD).clamp(0.0, 1.0)
++        };
++        let (gk, gp) = if keep {
++            let wk = lerp(self.wkeep[b0], self.wkeep[b1]).clamp(0.0, 1.0);
++            let gk = wk.sqrt();
++            let rho = KEEP_SPLIT_RHO;
++            let gp = (-gk * rho + (wk * rho * rho + 1.0 - wk).max(0.0).sqrt()).max(0.0);
++            (gk, gp)
++        } else {
++            (0.0, 1.0)
++        };
++        let c = 1.0 - alpha;
++        let d = gp * w;
++        let w0 = if w0 > 0.0 { w0 } else { 0.0 };
++        let w1 = if w1 > 0.0 && j + 1 < g { w1 } else { 0.0 };
++        BinCoef {
++            j: j as u32,
++            g: [w0 * d * gl, w0 * d * gr, w1 * d * gl, w1 * d * gr],
++            m: [
++                gp * (1.0 - c * gl * gl),
++                -gp * c * gl * gr,
++                gp * (1.0 - c * gr * gr),
++            ],
++            k: gk,
++        }
++    }
++
++    /// Feed / kept frames of this block from the three coefficient sets (see [`XfState`]).
++    fn xf_feeds(&mut self, xf: &XfState, keep: bool) {
++        let g = self.grid_fdls.len();
++        let bins = self.x[0].bins();
++        for (fdl, t) in self.grid_fdls.iter_mut().zip(self.touch.iter_mut()) {
++            fdl.advance_clear();
++            *t = (usize::MAX, 0);
++        }
++        self.amb_fdls[0].advance_clear();
++        self.amb_fdls[1].advance_clear();
++        let h = xf.head;
++        let sets = [&xf.coef[(h + 1) % 3], &xf.coef[(h + 2) % 3], &xf.coef[h]];
++        let [upl, upr] = &xf.u_prev;
++        let [vpl, vpr] = &xf.v_prev;
++        let [ucl, ucr] = &xf.u_cur;
++        let [vcl, vcr] = &xf.v_cur;
++        let mut kany = false;
++        for k in 0..bins {
++            // Segment spectra (L re, L im, R re, R im) for the gains of blocks n-2, n-1, n.
++            let seg = if k & 1 == 0 {
++                [
++                    [upl.re[k], upl.im[k], upr.re[k], upr.im[k]],
++                    [
++                        vpl.re[k] + ucl.re[k],
++                        vpl.im[k] + ucl.im[k],
++                        vpr.re[k] + ucr.re[k],
++                        vpr.im[k] + ucr.im[k],
++                    ],
++                    [vcl.re[k], vcl.im[k], vcr.re[k], vcr.im[k]],
++                ]
++            } else {
++                [
++                    [upl.re[k], upl.im[k], upr.re[k], upr.im[k]],
++                    [
++                        vpl.re[k] - ucl.re[k],
++                        vpl.im[k] - ucl.im[k],
++                        vpr.re[k] - ucr.re[k],
++                        vpr.im[k] - ucr.im[k],
++                    ],
++                    [-vcl.re[k], -vcl.im[k], -vcr.re[k], -vcr.im[k]],
++                ]
++            };
++            let mut amb = [0.0f32; 4];
++            let mut kp = [0.0f32; 4];
++            for (set, [lr, li, rr, ri]) in sets.iter().zip(seg) {
++                let c = set[k];
++                amb[0] += c.m[0] * lr + c.m[1] * rr;
++                amb[1] += c.m[0] * li + c.m[1] * ri;
++                amb[2] += c.m[1] * lr + c.m[2] * rr;
++                amb[3] += c.m[1] * li + c.m[2] * ri;
++                kp[0] += c.k * lr;
++                kp[1] += c.k * li;
++                kp[2] += c.k * rr;
++                kp[3] += c.k * ri;
++                let j = c.j as usize;
++                for (q, (a, bb)) in [(c.g[0], c.g[1]), (c.g[2], c.g[3])].into_iter().enumerate() {
++                    let jj = j + q;
++                    if (a == 0.0 && bb == 0.0) || jj >= g {
++                        continue;
++                    }
++                    let sp = self.grid_fdls[jj].newest_mut();
++                    sp.re[k] += a * lr + bb * rr;
++                    sp.im[k] += a * li + bb * ri;
++                    let tch = &mut self.touch[jj];
++                    tch.0 = tch.0.min(k);
++                    tch.1 = k + 1;
++                }
++            }
++            for (fdl, (re, im)) in self
++                .amb_fdls
++                .iter_mut()
++                .zip([(amb[0], amb[1]), (amb[2], amb[3])])
++            {
++                let sp = fdl.newest_mut();
++                sp.re[k] = re;
++                sp.im[k] = im;
++            }
++            if keep {
++                kany |= kp != [0.0; 4];
++                let (cr, ci) = self.keep_rot[k];
++                self.keep[0].re[k] = cr * kp[0] - ci * kp[1];
++                self.keep[0].im[k] = cr * kp[1] + ci * kp[0];
++                self.keep[1].re[k] = cr * kp[2] - ci * kp[3];
++                self.keep[1].im[k] = cr * kp[3] + ci * kp[2];
++            }
++        }
++        for (fdl, t) in self.grid_fdls.iter_mut().zip(&self.touch) {
++            if t.0 < t.1 {
++                fdl.set_newest_range(t.0, t.1);
++            } else {
++                fdl.set_newest_range(0, 0);
++            }
++        }
++        self.amb_fdls[0].set_newest_range(0, bins);
++        self.amb_fdls[1].set_newest_range(0, bins);
++        self.keep_active = keep && kany;
++    }
++
+     fn build_feeds(&mut self) {
+         let g = self.grid_fdls.len();
+         let bins = self.x[0].bins();
+@@ -2689,6 +3084,41 @@
+ mod tests {
+     use super::*;
+ 
++    /// `ramp_split` (D-200) equals the FFT of the ramped zero-padded block, for a plain and
++    /// a jumped ramp.
++    #[test]
++    fn xfade_ramp_split_is_exact() {
++        let b = 64;
++        let mut fft = BlockFft::new(b).unwrap();
++        let x: Vec<f32> = (0..b)
++            .map(|i| ((i * 37 % 23) as f32 - 11.0) / 11.0 + (0.3 * i as f32).sin())
++            .collect();
++        let mut fr = vec![0.0f32; 2 * b];
++        fr[..b].copy_from_slice(&x);
++        let mut a = Spectrum::zeros(b + 1);
++        assert!(fft.forward(&fr, &mut a));
++        for s in [0.0f32, 0.4, 1.0] {
++            let (mut u, mut v) = (Spectrum::zeros(b + 1), Spectrum::zeros(b + 1));
++            let th = std::f64::consts::PI / b as f64;
++            ramp_split(&a, &mut u, &mut v, (th.cos() as f32, th.sin() as f32), s);
++            for (i, f) in fr[..b].iter_mut().enumerate() {
++                let c = 0.5 - 0.5 * (std::f64::consts::PI * (i + 1) as f64 / b as f64).cos();
++                *f = x[i] * (s as f64 + (1.0 - s as f64) * c) as f32;
++            }
++            let mut want = Spectrum::zeros(b + 1);
++            assert!(fft.forward(&fr, &mut want));
++            let mut err = 0.0f32;
++            for k in 0..=b {
++                err = err
++                    .max((v.re[k] - want.re[k]).abs())
++                    .max((v.im[k] - want.im[k]).abs())
++                    .max((u.re[k] + v.re[k] - a.re[k]).abs())
++                    .max((u.im[k] + v.im[k] - a.im[k]).abs());
++            }
++            assert!(err < 1e-4, "s={s}: max error {err}");
++        }
++    }
++
+     #[test]
+     fn solve_band_pan_law_inverse() {
+         let p = UpmixParams::default();
+--- a/crates/hrtf-core/src/conv.rs
++++ b/crates/hrtf-core/src/conv.rs
+@@ -357,6 +357,13 @@
+         out.copy_from_slice(&self.tbuf[self.block..]);
+         true
+     }
++    /// Sample `B - 1` of the last [`BlockFft64::inverse`]'s full `2B` result. For an
++    /// overlap-save accumulation (partitions of length B) it is wrap-free: this frame's own
++    /// value of the sample just before the block (junction match, [`SharedFir2`]).
++    #[inline]
++    pub fn last_pre_block(&self) -> f64 {
++        self.tbuf[self.block - 1]
++    }
+ }
+ 
+ /// A full-length left/right IR pair cut into `P` partitions, as f32 spectra scaled 1/(2B).
+@@ -711,10 +718,49 @@
+     fdls: [Fdl; 2],
+     parts: Vec<Spectrum>,
+     acc: [Spectrum; 2],
++    /// Junction match (D-202), `None` = off: correction shape (len B) subtracted, times the
++    /// junction mismatch, from the start of each upstream block.
++    junction: Option<Vec<f64>>,
+     fault: bool,
+ }
+ 
++/// Junction-match fade (samples) and compensating lobe length (samples, capped at B), D-202.
++/// Measured (music + flick, in-band edge metric, B = 64 / 128 / 256): fade 2 1.31 / 1.06 /
++/// 1.08, 3 1.17 / 1.05 / 1.08, 4-6 1.19 / 1.05 / 1.08; lobe 16 1.29 at B = 64, 48-64 1.17.
++const JM_FADE: usize = 3;
++const JM_LOBE: usize = 64;
++
+ impl SharedFir2 {
++    /// Junction match (D-202; only for an upstream adaptive upmix, off by default): before
++    /// the filter, each upstream block is spliced onto the previous one. The mismatch
++    /// `d0` = this block's own (wrap-free) value of the previous block's last sample minus
++    /// the value emitted then; the block start gets `-d0 · (f - k·l)`, `f` a short raised
++    /// cosine fade (3 samples), `l` a 64-sample raised-cosine lobe, `k = Σf / Σl` (zero DC: the DF EQ's
++    /// +24 dB LF boost would otherwise turn the corrections into an LF error). An LTI
++    /// upstream (consistent frames) has `d0 = 0` to rounding: no change. Setup only (allocates).
++    pub fn set_junction_match(&mut self, on: bool) {
++        if !on {
++            self.junction = None;
++            return;
++        }
++        let b = self.fft.block();
++        let rc = |n: usize, i: usize| {
++            if i >= n {
++                0.0
++            } else {
++                0.5 * (1.0 + (std::f64::consts::PI * (i + 1) as f64 / (n + 1) as f64).cos())
++            }
++        };
++        let (nf, nl) = (JM_FADE.min(b), JM_LOBE.min(b));
++        let f: Vec<f64> = (0..b).map(|i| rc(nf, i)).collect();
++        let l: Vec<f64> = (0..b).map(|i| rc(nl, i)).collect();
++        let k = f.iter().sum::<f64>() / l.iter().sum::<f64>();
++        self.junction = Some(f.iter().zip(&l).map(|(a, c)| a - k * c).collect());
++    }
++
++    pub fn junction_match(&self) -> bool {
++        self.junction.is_some()
++    }
+     pub fn new(block: usize, ir: &[f64], gain: f64) -> Result<Self, ConvError> {
+         if ir.is_empty() {
+             return Err(ConvError::EmptyIr);
+@@ -729,6 +775,7 @@
+             fdls: [Fdl::new(p, bins), Fdl::new(p, bins)],
+             parts,
+             acc: [Spectrum::zeros(bins), Spectrum::zeros(bins)],
++            junction: None,
+             fft,
+             fft64,
+             fault: false,
+@@ -772,6 +819,14 @@
+         for ((frame, fdl), spec) in self.frames.iter_mut().zip(&mut self.fdls).zip(up) {
+             frame.copy_within(b.., 0);
+             ok &= self.fft64.inverse(spec, &mut frame[b..]);
++            if let Some(c) = &self.junction {
++                let d0 = self.fft64.last_pre_block() - frame[b - 1];
++                if d0.is_finite() {
++                    for (y, w) in frame[b..].iter_mut().zip(c) {
++                        *y -= d0 * w;
++                    }
++                }
++            }
+             let slot = fdl.advance();
+             ok &= self.fft64.forward(frame, slot);
+             fdl.set_newest_range(0, b + 1);
+--- a/crates/hrtf-core/src/render.rs
++++ b/crates/hrtf-core/src/render.rs
+@@ -22,7 +22,7 @@
+ use crate::conv::{ConvError, Convolver, SharedFir2};
+ use crate::layout::{resolve, Layout};
+ use crate::room::{Room, RoomInfo, RoomParams};
+-use crate::spatial::{SourceModel, UpmixParams, Upmixer};
++use crate::spatial::{SourceModel, UpmixMode, UpmixParams, UpmixSynth, Upmixer};
+ use crate::Hrtf;
+ use std::sync::atomic::{AtomicU64, Ordering};
+ use std::sync::Arc;
+@@ -633,7 +633,17 @@
+             Engine::Fixed(Box::new(Convolver::new(cfg.block, &irs, &gains)?))
+         };
+         let hrir_partitions = set.ir_len().div_ceil(cfg.block);
+-        let eq = SharedFir2::new(cfg.block, &hrtf.eq_fir, 1.0)?;
++        let mut eq = SharedFir2::new(cfg.block, &hrtf.eq_fir, 1.0)?;
++        // Junction match (D-202): only behind the adaptive upmix's `xfade` synthesis (`bin`
++        // stays the shipped path, bit-identical).
++        let up = &cfg.upmix_params;
++        eq.set_junction_match(
++            layout == Layout::Stereo
++                && cfg.upmix
++                && up.mode != UpmixMode::Passthrough
++                && up.synth == UpmixSynth::Xfade
++                && up.junction_match,
++        );
+         let lfe = layout
+             .lfe_index()
+             .map(|ch| Lfe::new(ch, sample_rate, cfg.lfe_cutoff_hz, cfg.lfe_gain_db));
+diff --git a/config/hrtf.toml b/config/hrtf.toml
+index 4e656b3..2884ac1 100644
+--- a/config/hrtf.toml
++++ b/config/hrtf.toml
+@@ -31,13 +31,16 @@ lfe_gain_db = -6.0
+ # Stereo upmix mode (read at node start; no hot reload, restart the node or relaunch the game):
+ #   auto (default) | relocate (old behaviour: relocates everything; ~-0.3 dB on kept-type content) | passthrough
+ # upmix_mode = "auto"
+-# Stereo upmix synthesis (D-140; read at node start):
+-#   bin (default) = per-bin gains on the FFT frame. Can CRACKLE on dense music (a small step at
+-#     every block boundary: edge/inner 3.7-9.6 vs 1.0 clean).
++# Stereo upmix synthesis (D-140, D-200; read at node start):
++#   xfade (default) = per-bin gains on consistent FFT frames, crossfaded over each block, plus a
++#     junction splice: the block-boundary crackle of `bin` is gone in band (edge/inner below
++#     20 kHz 1.17 / 1.05 / 1.08 at block 64 / 128 / 256, was 2.4-3.0); same placement as `bin`.
++#   bin = the pre-D-200 per-bin synthesis. Can CRACKLE on dense music (a small step at every block
++#     boundary: edge/inner 3.7-9.6 vs 1.0 clean).
+ #   bank (opt-in) = time-domain band bank, crossfaded per sample: crackle gone (0.94-1.04), but
+ #     ~1.85x upmix CPU on dense content (use block >= 128) and worse placement of MIXTURES of
+ #     panned + binaural/ambient sources (location class 5: mean error 32 -> 36-41 deg).
+-# upmix_synth = "bin"
++# upmix_synth = "xfade"
+ # OPTIONAL room model (D-102, D-110..D-114): a few early reflections + a short decorrelated
+ # tail on the HRTF-rendered part only (not on passthrough/kept content, not below the LF
+ # crossover). off (default, bit-identical anechoic) | light | medium | custom. Absent = the
+diff --git a/crates/hrtf-cli/src/render.rs b/crates/hrtf-cli/src/render.rs
+index 54dec2c..c5dad6b 100644
+--- a/crates/hrtf-cli/src/render.rs
++++ b/crates/hrtf-cli/src/render.rs
+@@ -62,12 +62,14 @@ pub fn itd_line(r: &hrtf_core::ItdReport) -> String {
+     }
+ }
+ 
+-/// `--upmix-synth bin|bank` (D-140; default bin = the shipped per-bin synthesis).
++/// `--upmix-synth bin|bank|xfade` (D-140, D-200; default xfade, bin = the pre-D-200 per-bin
++/// synthesis).
+ pub(crate) fn upmix_synth_arg(a: &Args) -> Result<hrtf_core::UpmixSynth, CliError> {
+     match a.get("upmix-synth") {
+         None => Ok(hrtf_core::UpmixSynth::default()),
+-        Some(s) => hrtf_core::UpmixSynth::parse(s)
+-            .ok_or_else(|| CliError::Usage(format!("--upmix-synth must be bin|bank, got '{s}'"))),
++        Some(s) => hrtf_core::UpmixSynth::parse(s).ok_or_else(|| {
++            CliError::Usage(format!("--upmix-synth must be bin|bank|xfade, got '{s}'"))
++        }),
+     }
+ }
+ 
+diff --git a/crates/hrtf-core/tests/bank_levels.rs b/crates/hrtf-core/tests/bank_levels.rs
+index b98434b..1d13e19 100644
+--- a/crates/hrtf-core/tests/bank_levels.rs
++++ b/crates/hrtf-core/tests/bank_levels.rs
+@@ -31,7 +31,10 @@ fn per_layout_levels_vs_plain_playback() {
+         ("pink", 0.1, 0.5),
+         ("oct 125 Hz", 1.5, 1.5),
+         ("oct 1 kHz", 2.5, 2.5),
+-        ("oct 4 kHz", 2.0, 4.0),
++        // Upmix 4.0 -> 4.75 (D-203): `xfade` -4.10 / -4.25; the shipped `bin`'s -3.42 / -3.64
++        // counted its block-edge spurious energy (13 % of the output power outside 2-8 kHz);
++        // in band the two agree within 0.1 dB (tests/edge.rs `xfade_in_band_level_vs_bin`).
++        ("oct 4 kHz", 2.0, 4.75),
+         ("oct 8 kHz", 6.5, 3.5),
+         ("tone 1 kHz", 3.5, 3.5),
+         ("tone 60 Hz", 0.5, 0.5),
+diff --git a/crates/hrtf-core/tests/edge.rs b/crates/hrtf-core/tests/edge.rs
+index 6a61669..831d820 100644
+--- a/crates/hrtf-core/tests/edge.rs
++++ b/crates/hrtf-core/tests/edge.rs
+@@ -5,7 +5,7 @@
+ 
+ mod common;
+ use common::*;
+-use hrtf_core::{Layout, RenderConfig, Renderer, UpmixMode, UpmixSynth};
++use hrtf_core::{Layout, RenderConfig, Renderer, UpmixMode, UpmixParams, UpmixSynth};
+ use std::f64::consts::PI;
+ 
+ /// Deterministic music-like stereo (port of `tools/edge_probe.py`, shorter): detuned wide
+@@ -85,12 +85,39 @@ pub fn music(secs: f64) -> [Vec<f32>; 2] {
+     [l, r].map(|c| c.iter().map(|v| (v / m * 0.5) as f32).collect())
+ }
+ 
++/// Zero-phase in-band low-pass (D-201): 20 kHz, 401-tap Blackman-windowed sinc (stop band
++/// from ~20.6 kHz). Most of the full-band d2 of the per-bin synthesis is ultrasonic junction
++/// energy (> 20 kHz, where a 44.1 kHz HRIR set has no content); this keeps the audible part.
++/// The first and last 200 samples are zero (outside the metrics' windows).
++pub fn lowpass_20k(y: &[f32]) -> Vec<f32> {
++    const N: usize = 200;
++    let wc = 20_000.0 / FS;
++    let h: Vec<f64> = (0..=2 * N)
++        .map(|i| {
++            let x = i as f64 - N as f64;
++            let s = if i == N {
++                2.0 * wc
++            } else {
++                (2.0 * PI * wc * x).sin() / (PI * x)
++            };
++            let a = PI * x / N as f64;
++            s * (0.42 + 0.5 * a.cos() + 0.08 * (2.0 * a).cos())
++        })
++        .collect();
++    let mut o = vec![0.0f32; y.len()];
++    for i in N..y.len().saturating_sub(N) {
++        let w = &y[i - N..=i + N];
++        o[i] = w.iter().zip(&h).map(|(a, b)| *a as f64 * b).sum::<f64>() as f32;
++    }
++    o
++}
++
+ /// edge/inner(d2) of one ear, skipping the first second; block-boundary samples are the
+ /// two second differences straddling each boundary (as in `tools/edge_probe.py`).
+ pub fn edge_ratio(y: &[f32], b: usize) -> f64 {
+     let s = FS as usize;
+     let (mut e, mut ne, mut o, mut no) = (0.0f64, 0usize, 0.0f64, 0usize);
+-    for i in s..y.len() - 2 {
++    for i in s..y.len() - 202 {
+         let d2 = (y[i + 2] as f64 - 2.0 * y[i + 1] as f64 + y[i] as f64).abs();
+         if (i % b) < 2 {
+             e += d2;
+@@ -112,12 +139,24 @@ fn render_s(
+     synth: UpmixSynth,
+     b: usize,
+     x: &[Vec<f32>; 2],
++) -> (Vec<f32>, Vec<f32>) {
++    render_j(mode, synth, true, b, x)
++}
++
++/// As `render_s`, with the junction match (D-202, `xfade` only) on or off.
++fn render_j(
++    mode: Option<UpmixMode>,
++    synth: UpmixSynth,
++    jm: bool,
++    b: usize,
++    x: &[Vec<f32>; 2],
+ ) -> (Vec<f32>, Vec<f32>) {
+     let mut cfg = RenderConfig::new(Layout::Stereo, mode.is_some(), b);
+     if let Some(m) = mode {
+         cfg.upmix_params.mode = m;
+     }
+     cfg.upmix_params.synth = synth;
++    cfg.upmix_params.junction_match = jm;
+     let mut r = Renderer::new(kemar(), FS, cfg).unwrap();
+     let n = x[0].len() / b * b;
+     run(&mut r, &[x[0][..n].to_vec(), x[1][..n].to_vec()])
+@@ -128,21 +167,50 @@ fn render_s(
+ fn edge_table() {
+     let (mx, fx) = (music(6.0), flick());
+     for b in [64usize, 128, 256] {
+-        for (name, m, sy) in [
+-            ("relocate", Some(UpmixMode::Relocate), UpmixSynth::Bin),
+-            ("auto", Some(UpmixMode::Auto), UpmixSynth::Bin),
+-            ("rel/bank", Some(UpmixMode::Relocate), UpmixSynth::Bank),
+-            ("auto/bank", Some(UpmixMode::Auto), UpmixSynth::Bank),
+-            ("off", None, UpmixSynth::Bin),
++        for (name, m, sy, jm) in [
++            ("rel/bin", Some(UpmixMode::Relocate), UpmixSynth::Bin, false),
++            ("auto/bin", Some(UpmixMode::Auto), UpmixSynth::Bin, false),
++            (
++                "rel/bank",
++                Some(UpmixMode::Relocate),
++                UpmixSynth::Bank,
++                false,
++            ),
++            ("auto/bank", Some(UpmixMode::Auto), UpmixSynth::Bank, false),
++            (
++                "rel/xf-nojm",
++                Some(UpmixMode::Relocate),
++                UpmixSynth::Xfade,
++                false,
++            ),
++            (
++                "auto/xf-nojm",
++                Some(UpmixMode::Auto),
++                UpmixSynth::Xfade,
++                false,
++            ),
++            (
++                "rel/xfade",
++                Some(UpmixMode::Relocate),
++                UpmixSynth::Xfade,
++                true,
++            ),
++            ("auto/xfade", Some(UpmixMode::Auto), UpmixSynth::Xfade, true),
++            ("off", None, UpmixSynth::Bin, false),
+         ] {
+             for (sig, x) in [("music", &mx), ("flick", &fx)] {
+-                let (l, r) = render_s(m, sy, b, x);
++                let (l, r) = render_j(m, sy, jm, b, x);
++                let (fl, fr) = (lowpass_20k(&l), lowpass_20k(&r));
+                 println!(
+-                    "B={b} {name:9} {sig}: edge L {:.3} R {:.3}, straddle L {:.3} R {:.3}",
++                    "B={b} {name:12} {sig}: edge L {:.3} R {:.3}, straddle L {:.3} R {:.3} | <20k edge L {:.3} R {:.3}, straddle L {:.3} R {:.3}",
+                     edge_ratio(&l, b),
+                     edge_ratio(&r, b),
+                     straddle_ratio(&l, b),
+-                    straddle_ratio(&r, b)
++                    straddle_ratio(&r, b),
++                    edge_ratio(&fl, b),
++                    edge_ratio(&fr, b),
++                    straddle_ratio(&fl, b),
++                    straddle_ratio(&fr, b)
+                 );
+             }
+         }
+@@ -175,7 +243,7 @@ fn edge_profile() {
+ pub fn straddle_ratio(y: &[f32], b: usize) -> f64 {
+     let s = FS as usize;
+     let (mut e, mut ne, mut o, mut no) = (0.0f64, 0usize, 0.0f64, 0usize);
+-    for i in s..y.len() - 2 {
++    for i in s..y.len() - 202 {
+         let d2 = (y[i + 2] as f64 - 2.0 * y[i + 1] as f64 + y[i] as f64).abs();
+         let p = i % b;
+         if p < 2 || p >= b - 2 {
+@@ -255,3 +323,270 @@ fn block_edge_gate() {
+     }
+     println!("worst {worst:.3}");
+ }
++
++/// Power per band of `x` (FFT over the whole slice): bands split at `edges` (Hz, ascending),
++/// `edges.len() + 1` values.
++fn band_pow(x: &[f32], edges: &[f64]) -> Vec<f64> {
++    let n = x.len();
++    let mut p = realfft::RealFftPlanner::<f64>::new();
++    let f = p.plan_fft_forward(n);
++    let mut t: Vec<f64> = x.iter().map(|v| *v as f64).collect();
++    let mut c = f.make_output_vec();
++    f.process(&mut t, &mut c).unwrap();
++    let mut o = vec![0.0; edges.len() + 1];
++    for (k, v) in c.iter().enumerate() {
++        let hz = k as f64 * FS / n as f64;
++        let i = edges.iter().position(|e| hz < *e).unwrap_or(edges.len());
++        o[i] += v.norm_sqr();
++    }
++    o
++}
++
++/// D-200: the default adaptive-upmix synthesis is `xfade` with the junction match on.
++#[test]
++fn xfade_is_default() {
++    let p = UpmixParams::default();
++    assert_eq!(p.synth, UpmixSynth::Xfade);
++    assert!(p.junction_match);
++}
++
++/// Block-edge gate of the DEFAULT synthesis (`xfade` + junction match, D-200..D-202), music +
++/// flick, auto + relocate, both ears, edge + straddle. In-band metric (after the 20 kHz
++/// low-pass, D-201): <= 1.15 at B = 128 / 256, <= 1.20 at B = 64 (measured worst 1.17 / 1.05 /
++/// 1.08; shipped `bin` 2.97 / 2.37 / 2.87). Full band (regression guard; the rest is mostly
++/// ultrasonic, > 20 kHz): <= 2.5 / 1.35 / 1.35 (measured 2.22 / 1.22 / 1.19; `bin` 8.6 / 7.5 / 9.6).
++#[test]
++fn block_edge_gate_default() {
++    let mx = music(4.0);
++    let fx = flick();
++    let mut worst = [(0.0f64, 0.0f64); 3];
++    for (bi, b) in [64usize, 128, 256].into_iter().enumerate() {
++        let (g_in, g_full) = if b == 64 { (1.20, 2.5) } else { (1.15, 1.35) };
++        for (name, m) in [("relocate", UpmixMode::Relocate), ("auto", UpmixMode::Auto)] {
++            for (sig, x) in [("music", &mx), ("flick", &fx)] {
++                let mut cfg = RenderConfig::new(Layout::Stereo, true, b);
++                cfg.upmix_params.mode = m;
++                let mut r = Renderer::new(kemar(), FS, cfg).unwrap();
++                let n = x[0].len() / b * b;
++                let (l, rr) = run(&mut r, &[x[0][..n].to_vec(), x[1][..n].to_vec()]);
++                for (ear, y) in [("L", &l), ("R", &rr)] {
++                    let f = lowpass_20k(y);
++                    let vi = edge_ratio(&f, b).max(straddle_ratio(&f, b));
++                    let vf = edge_ratio(y, b).max(straddle_ratio(y, b));
++                    println!("B={b} {name:8} {sig} {ear}: in-band {vi:.3} full {vf:.3}");
++                    worst[bi].0 = worst[bi].0.max(vi);
++                    worst[bi].1 = worst[bi].1.max(vf);
++                    assert!(
++                        vi <= g_in,
++                        "B={b} {name} {sig} {ear}: in-band {vi:.3} > {g_in}"
++                    );
++                    assert!(
++                        vf <= g_full,
++                        "B={b} {name} {sig} {ear}: full band {vf:.3} > {g_full}"
++                    );
++                }
++            }
++        }
++    }
++    println!("worst (in-band, full) at B=64/128/256: {worst:.3?}");
++}
++
++/// The junction match (D-202) only removes junction energy (the edge metric alone accepts
++/// broken splices, evidence/crackle2-progress.md): against the same `xfade` render without it,
++/// music + flick, auto + relocate, B = 64 / 128 / 256, both ears: every band below 8 kHz keeps
++/// its level within 0.02 dB and the difference there stays <= -24 dB re the band (measured
++/// 0.008 dB, -25.9 dB: B = 64 music, 2-8 kHz); no band above gains more than 0.02 dB (the
++/// splice removes, never adds; measured 0.000).
++#[test]
++fn junction_match_only_removes_junction_energy() {
++    let mx = music(4.0);
++    let fx = flick();
++    let edges = [200.0, 2000.0, 8000.0, 16000.0, 20000.0];
++    let (mut wl, mut wd, mut wg) = (0.0f64, -999.0f64, -999.0f64);
++    for b in [64usize, 128, 256] {
++        for (name, m) in [("relocate", UpmixMode::Relocate), ("auto", UpmixMode::Auto)] {
++            for (sig, x) in [("music", &mx), ("flick", &fx)] {
++                let (l0, r0) = render_j(Some(m), UpmixSynth::Xfade, false, b, x);
++                let (l1, r1) = render_j(Some(m), UpmixSynth::Xfade, true, b, x);
++                for (ear, y, y0) in [("L", &l1, &l0), ("R", &r1, &r0)] {
++                    let s = FS as usize;
++                    let d: Vec<f32> = y[s..].iter().zip(&y0[s..]).map(|(a, c)| a - c).collect();
++                    let (pd, p0, p1) = (
++                        band_pow(&d, &edges),
++                        band_pow(&y0[s..], &edges),
++                        band_pow(&y[s..], &edges),
++                    );
++                    let lv: Vec<f64> = p1
++                        .iter()
++                        .zip(&p0)
++                        .map(|(a, c)| 10.0 * (a / c).log10())
++                        .collect();
++                    let dv: Vec<f64> = pd
++                        .iter()
++                        .zip(&p0)
++                        .map(|(a, c)| 10.0 * (a / c).log10())
++                        .collect();
++                    println!(
++                        "B={b} {name:8} {sig} {ear}: level change {:+.3?} dB, diff {:.1?} dB re band (<200, <2k, <8k, <16k, <20k, >20k)",
++                        lv, dv
++                    );
++                    for i in 0..3 {
++                        wl = wl.max(lv[i].abs());
++                        wd = wd.max(dv[i]);
++                        assert!(
++                            lv[i].abs() <= 0.02,
++                            "B={b} {name} {sig} {ear} band {i}: {:+.3} dB",
++                            lv[i]
++                        );
++                        assert!(
++                            dv[i] <= -24.0,
++                            "B={b} {name} {sig} {ear} band {i}: diff {:.1} dB",
++                            dv[i]
++                        );
++                    }
++                    for (i, v) in lv.iter().enumerate().skip(3) {
++                        wg = wg.max(*v);
++                        assert!(
++                            *v <= 0.02,
++                            "B={b} {name} {sig} {ear} band {i}: gains {v:+.3} dB"
++                        );
++                    }
++                }
++            }
++        }
++    }
++    println!("worst below 8 kHz: level {wl:.3} dB, diff {wd:.1} dB; worst gain above: {wg:+.3} dB");
++}
++
++/// Level neutrality of `xfade` (D-016, D-203): its IN-BAND output power equals the shipped
++/// `bin` synthesis's within 0.3 dB for every standard signal (decorrelated), B = 64 / 128 /
++/// 256, both ears (measured worst -0.22 dB, pink B = 64 R: `bin`'s spurious energy at B = 64
++/// also lands below 20 kHz; 4 kHz octave <= 0.10 dB). In-band = the input's band (octaves: fc/2..2fc, tones: ±1/3 octave,
++/// white / pink: 20 Hz-20 kHz). `bin`'s TOTAL level is inflated by its block-edge spurious
++/// energy (4 kHz octave: 13 % of its output power lies outside 2-8 kHz, `xfade` 2 %), so
++/// the full-band tables of tests/levels.rs cannot compare the two.
++#[test]
++fn xfade_in_band_level_vs_bin() {
++    use hrtf_core::levels::{make_inputs, period_for, render_steady, standard_shapes, Coherence};
++    let n = period_for(FS);
++    let mut worst = (0.0f64, String::new());
++    for (sig, shape) in standard_shapes() {
++        let (lo, hi) = match sig {
++            "white" | "pink" => (20.0, 20_000.0),
++            "tone 1 kHz" => (794.0, 1260.0),
++            "tone 60 Hz" => (47.6, 75.6),
++            _ => {
++                let fc: f64 = sig
++                    .trim_start_matches("oct ")
++                    .trim_end_matches(" kHz")
++                    .trim_end_matches(" Hz")
++                    .parse::<f64>()
++                    .unwrap()
++                    * if sig.ends_with("kHz") { 1000.0 } else { 1.0 };
++                (fc / 2.0, fc * 2.0)
++            }
++        };
++        let inputs = make_inputs(Layout::Stereo, shape, Coherence::Decorrelated, n, FS);
++        for b in [64usize, 128, 256] {
++            let pw = |sy: UpmixSynth| {
++                let mut c = RenderConfig::new(Layout::Stereo, true, b);
++                c.upmix_params.synth = sy;
++                let mut r = Renderer::new(kemar(), FS, c).unwrap();
++                let (l, rr) = render_steady(&mut r, &inputs);
++                [band_pow(&l, &[lo, hi])[1], band_pow(&rr, &[lo, hi])[1]]
++            };
++            let (x, bn) = (pw(UpmixSynth::Xfade), pw(UpmixSynth::Bin));
++            let d = [10.0 * (x[0] / bn[0]).log10(), 10.0 * (x[1] / bn[1]).log10()];
++            println!(
++                "{sig:11} B={b}: in-band xfade - bin L {:+.3} R {:+.3} dB",
++                d[0], d[1]
++            );
++            for v in d {
++                if v.abs() > worst.0.abs() {
++                    worst = (v, format!("{sig} B={b}"));
++                }
++                assert!(v.abs() <= 0.3, "{sig} B={b}: in-band {v:+.3} dB vs bin");
++            }
++        }
++    }
++    println!("worst {:+.3} dB at {}", worst.0, worst.1);
++}
++
++fn fnv(acc: u64, x: &[f32]) -> u64 {
++    x.iter().fold(acc, |h, v| {
++        v.to_bits()
++            .to_le_bytes()
++            .iter()
++            .fold(h, |h, b| (h ^ *b as u64).wrapping_mul(0x0100_0000_01b3))
++    })
++}
++
++/// Golden fingerprints of the default `xfade` synthesis (D-200..D-202, junction match on),
++/// relocate and auto, B = 64 / 128 / 256, on 2 s of `music` plus a click. Generated by this
++/// tree on the development host (same SIMD caveat as `upmix_v2::relocate_is_bit_identical_to_pre_v2`:
++/// regenerate on another CPU, never loosen to a tolerance); change only with a decision record.
++#[test]
++fn xfade_golden_fingerprints() {
++    const GOLDEN: [(usize, u64, u64); 3] = [
++        (64, 0x923b_eed3_33a9_bcea, 0xfd6a_aef1_bbab_647e),
++        (128, 0x191d_88d7_0de6_10df, 0x7947_b94f_b0cd_83a4),
++        (256, 0x0400_e2f8_e8a8_0d99, 0xb18c_a7f5_d72b_3834),
++    ];
++    let mut x = music(2.0);
++    x[0][40_000] = 0.9;
++    let mut bad = vec![];
++    for &(b, want_rel, want_auto) in &GOLDEN {
++        for (name, mode, want) in [
++            ("relocate", UpmixMode::Relocate, want_rel),
++            ("auto", UpmixMode::Auto, want_auto),
++        ] {
++            let mut c = RenderConfig::new(Layout::Stereo, true, b);
++            c.upmix_params.mode = mode;
++            let mut r = Renderer::new(kemar(), FS, c).unwrap();
++            let n = x[0].len() / b * b;
++            let (l, rr) = run(&mut r, &[x[0][..n].to_vec(), x[1][..n].to_vec()]);
++            let got = fnv(fnv(0xcbf2_9ce4_8422_2325, &l), &rr);
++            println!("B={b} {name}: xfade fingerprint {got:#018x} (golden {want:#018x})");
++            if got != want {
++                bad.push(format!("B={b} {name}"));
++            }
++        }
++    }
++    assert!(bad.is_empty(), "xfade goldens changed: {bad:?}");
++}
++
++/// Diagnostics (D-201): output energy above 22.1 kHz re the total (music, relocate: no kept
++/// path, which passes the input's own > 22 kHz content; both ears) per synthesis. The KEMAR set
++/// (44.1 kHz, resampled) has no content there: upmix off -60 / -76 dB.
++#[test]
++#[ignore]
++fn ultrasonic_table() {
++    let mx = music(4.0);
++    for b in [64usize, 128, 256] {
++        let mut line = format!("B={b}:");
++        for (name, mode, sy, jm) in [
++            ("bin", Some(UpmixMode::Relocate), UpmixSynth::Bin, false),
++            (
++                "xfade-nojm",
++                Some(UpmixMode::Relocate),
++                UpmixSynth::Xfade,
++                false,
++            ),
++            ("xfade", Some(UpmixMode::Relocate), UpmixSynth::Xfade, true),
++            ("bank", Some(UpmixMode::Relocate), UpmixSynth::Bank, false),
++            ("off", None, UpmixSynth::Bin, false),
++        ] {
++            let (l, r) = render_j(mode, sy, jm, b, &mx);
++            let s = FS as usize;
++            let v: Vec<String> = [&l, &r]
++                .iter()
++                .map(|y| {
++                    let p = band_pow(&y[s..], &[22_100.0]);
++                    format!("{:.1}", 10.0 * (p[1] / (p[0] + p[1])).log10())
++                })
++                .collect();
++            line += &format!(" {name} {}/{} dB;", v[0], v[1]);
++        }
++        println!("{line}");
++    }
++}
+diff --git a/crates/hrtf-core/tests/levels.rs b/crates/hrtf-core/tests/levels.rs
+index 5849c07..1158e6a 100644
+--- a/crates/hrtf-core/tests/levels.rs
++++ b/crates/hrtf-core/tests/levels.rs
+@@ -28,7 +28,10 @@ fn per_layout_levels_vs_plain_playback() {
+         ("pink", 0.1, 0.5),
+         ("oct 125 Hz", 1.5, 1.5),
+         ("oct 1 kHz", 2.5, 2.5),
+-        ("oct 4 kHz", 2.0, 4.0),
++        // Upmix 4.0 -> 4.75 (D-203): `xfade` -4.10 / -4.25; the shipped `bin`'s -3.42 / -3.64
++        // counted its block-edge spurious energy (13 % of the output power outside 2-8 kHz);
++        // in band the two agree within 0.1 dB (tests/edge.rs `xfade_in_band_level_vs_bin`).
++        ("oct 4 kHz", 2.0, 4.75),
+         ("oct 8 kHz", 6.5, 3.5),
+         ("tone 1 kHz", 3.5, 3.5),
+         ("tone 60 Hz", 0.5, 0.5),
+diff --git a/crates/hrtf-core/tests/personal.rs b/crates/hrtf-core/tests/personal.rs
+index 2e68bca..a4cb370 100644
+--- a/crates/hrtf-core/tests/personal.rs
++++ b/crates/hrtf-core/tests/personal.rs
+@@ -490,7 +490,7 @@ fn freq_scale_moves_notch() {
+ /// Gate 4: level neutrality (D-016) with the bounds of tests/levels.rs / tests/pinna.rs
+ /// (calibration recomputed from the transformed set) plus the DAR sweep, for itd_scale
+ /// 0.8 / 1.2 and pinna_freq_scale 0.85 / 1.2. One per-octave COLORATION bound is exceeded
+-/// and only printed: f = 0.85, stereo upmix, 4 kHz octave (by <= 0.17 dB; D-165).
++/// and only printed: f = 0.85, stereo upmix, 4 kHz octave (by <= 0.17 dB with `xfade`, D-165 / D-203).
+ #[test]
+ fn level_neutral_personal() {
+     let bounds: [(&str, f64, f64); 8] = [
+@@ -498,7 +498,7 @@ fn level_neutral_personal() {
+         ("pink", 0.1, 0.5),
+         ("oct 125 Hz", 1.5, 1.5),
+         ("oct 1 kHz", 2.5, 2.5),
+-        ("oct 4 kHz", 2.0, 4.0),
++        ("oct 4 kHz", 2.0, 4.75), // upmix 4.0 -> 4.75: D-203 (tests/levels.rs)
+         ("oct 8 kHz", 6.5, 3.5),
+         ("tone 1 kHz", 3.5, 3.5),
+         ("tone 60 Hz", 0.5, 0.5),
+@@ -534,8 +534,9 @@ fn level_neutral_personal() {
+                 if d.iter().any(|v| v.abs() > bound) {
+                     let msg = format!("{sname} {name} {sig}: {:+.2}/{:+.2}", d[0], d[1]);
+                     // The one known exceed (D-165): the moved notch lowers the 4 kHz octave
+-                    // of the upmix (KEMAR -3.42/-3.64 -> -3.94/-4.17 vs 4.0): coloration
+-                    // of the transform itself, not a level error (pink stays < 0.1 dB).
++                    // of the upmix (KEMAR -3.42/-3.64 -> -3.94/-4.17 vs 4.0 with `bin`;
++                    // `xfade`, D-203: -4.10/-4.25 -> -4.68/-4.84 vs 4.75): coloration of the
++                    // transform itself, not a level error (pink stays < 0.1 dB).
+                     if (sname, name, sig) == ("f=0.85", "stereo on", "oct 4 kHz")
+                         && d.iter().all(|v| v.abs() <= bound + 0.25)
+                     {
+diff --git a/crates/hrtf-core/tests/room.rs b/crates/hrtf-core/tests/room.rs
+index 168226d..666b521 100644
+--- a/crates/hrtf-core/tests/room.rs
++++ b/crates/hrtf-core/tests/room.rs
+@@ -56,6 +56,9 @@ fn golden_cases() -> Vec<(&'static str, RenderConfig)> {
+         for (name, mode) in [("auto", UpmixMode::Auto), ("relocate", UpmixMode::Relocate)] {
+             let mut c = RenderConfig::new(Layout::Stereo, true, b);
+             c.upmix_params.mode = mode;
++            // The pre-room goldens are the per-bin synthesis (D-200: `xfade` is the default
++            // now; its own goldens are `upmix_v2::xfade_golden_fingerprints`).
++            c.upmix_params.synth = hrtf_core::UpmixSynth::Bin;
+             v.push((name, c));
+         }
+     }
+diff --git a/crates/hrtf-core/tests/upmix_v2.rs b/crates/hrtf-core/tests/upmix_v2.rs
+index fbcb007..d1a9a11 100644
+--- a/crates/hrtf-core/tests/upmix_v2.rs
++++ b/crates/hrtf-core/tests/upmix_v2.rs
+@@ -9,7 +9,7 @@
+ mod common;
+ use common::*;
+ use hrtf_core::levels::*;
+-use hrtf_core::{Layout, RenderConfig, Renderer, UpmixMode, UpmixParams};
++use hrtf_core::{Layout, RenderConfig, Renderer, UpmixMode, UpmixParams, UpmixSynth};
+ 
+ fn cfg(b: usize, mode: UpmixMode) -> RenderConfig {
+     let mut c = RenderConfig::new(Layout::Stereo, true, b);
+@@ -232,7 +232,11 @@ fn relocate_fingerprint(b: usize) -> u64 {
+     l.extend(noise(n, 32, 0.3));
+     r.extend(noise(n, 33, 0.3));
+     l[n + 5000] = 0.9;
+-    let mut rl = Renderer::new(kemar(), FS, cfg(b, UpmixMode::Relocate)).unwrap();
++    let mut c = cfg(b, UpmixMode::Relocate);
++    // The pre-v2 relocate path is the per-bin synthesis (`bin`, bit-identical; D-200 made
++    // `xfade` the default, its goldens are `edge::xfade_golden_fingerprints`).
++    c.upmix_params.synth = UpmixSynth::Bin;
++    let mut rl = Renderer::new(kemar(), FS, c).unwrap();
+     let (ol, or) = run(&mut rl, &[l, r]);
+     fnv(fnv(0xcbf2_9ce4_8422_2325, &ol), &or)
+ }
+diff --git a/crates/hrtf-pw/src/config.rs b/crates/hrtf-pw/src/config.rs
+index 01ba165..2d4c733 100644
+--- a/crates/hrtf-pw/src/config.rs
++++ b/crates/hrtf-pw/src/config.rs
+@@ -19,8 +19,9 @@ pub struct NodeConfig {
+     pub lfe_gain_db: f64,
+     /// `[render] upmix_mode`: auto (default) | relocate | passthrough. Read at node start only.
+     pub upmix_mode: UpmixMode,
+-    /// `[render] upmix_synth`: bin (default, shipped) | bank (opt-in, no block-edge crackle,
+-    /// ~1.85x CPU, weaker on mixtures; D-140). Read at node start only.
++    /// `[render] upmix_synth`: xfade (default, D-200: per-bin gains crossfaded on consistent
++    /// frames + junction match) | bin (the pre-D-200 per-bin synthesis, block-edge crackle) |
++    /// bank (opt-in, no crackle, ~1.85x CPU, weaker on mixtures; D-140). Read at node start only.
+     pub upmix_synth: hrtf_core::UpmixSynth,
+     /// `[render] room` (D-110..D-112): None = not given (the headphone class decides).
+     pub room: Option<RoomPreset>,
+@@ -151,7 +152,7 @@ impl NodeConfig {
+                     "upmix_synth" => {
+                         let m = want_str(v, k)?;
+                         c.upmix_synth = hrtf_core::UpmixSynth::parse(m)
+-                            .ok_or_else(|| format!("[render] upmix_synth '{m}': bin|bank"))?;
++                            .ok_or_else(|| format!("[render] upmix_synth '{m}': xfade|bin|bank"))?;
+                     }
+                     "room" => {
+                         let r = want_str(v, k)?;
+@@ -495,19 +496,24 @@ mod tests {
+         assert!(NodeConfig::parse("[node]\nidle_grace_s = 0\n", Path::new(".")).is_err());
+     }
+ 
+-    /// `[render] upmix_synth` (D-140): default bin, both values parse, unknown is a loud error.
++    /// `[render] upmix_synth` (D-140, D-200): default xfade, every value parses, unknown is a
++    /// loud error.
+     #[test]
+     fn upmix_synth_key() {
+         use hrtf_core::UpmixSynth;
+         let p = |t: &str| NodeConfig::parse(t, Path::new("."));
+-        assert_eq!(p("").unwrap().upmix_synth, UpmixSynth::Bin);
+-        for (s, m) in [("bin", UpmixSynth::Bin), ("bank", UpmixSynth::Bank)] {
++        assert_eq!(p("").unwrap().upmix_synth, UpmixSynth::Xfade);
++        for (s, m) in [
++            ("bin", UpmixSynth::Bin),
++            ("bank", UpmixSynth::Bank),
++            ("xfade", UpmixSynth::Xfade),
++        ] {
+             let c = p(&format!("[render]\nupmix_synth = \"{s}\"\n")).unwrap();
+             assert_eq!(c.upmix_synth, m);
+             assert_eq!(c.upmix_synth.name(), s);
+         }
+         let e = p("[render]\nupmix_synth = \"fir\"\n").unwrap_err();
+-        assert!(e.contains("bin|bank"), "{e}");
++        assert!(e.contains("xfade|bin|bank"), "{e}");
+         assert!(p("[render]\nupmix_synth = 1\n").is_err());
+     }
+ 

@@ -239,7 +239,10 @@ fn mode_fingerprint(b: usize, mode: UpmixMode) -> u64 {
     l.extend(noise(n, 32, 0.3));
     r.extend(noise(n, 33, 0.3));
     l[n + 5000] = 0.9;
-    let mut rl = Renderer::new(kemar(), FS, cfg(b, mode)).unwrap();
+    // The goldens are the pre-D-240 pan law (`pan_center = 1`, bit-identical).
+    let mut c = cfg(b, mode);
+    c.upmix_params.pan_center = 1.0;
+    let mut rl = Renderer::new(kemar(), FS, c).unwrap();
     let (ol, or) = run(&mut rl, &[l, r]);
     fnv(fnv(0xcbf2_9ce4_8422_2325, &ol), &or)
 }

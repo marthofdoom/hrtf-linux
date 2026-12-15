@@ -3,7 +3,7 @@
 use crate::args::{db, Args};
 use crate::CliError;
 use hound::{SampleFormat, WavReader, WavSpec, WavWriter};
-use hrtf_core::{prepare_personal, Layout, RenderConfig, Renderer};
+use hrtf_core::{prepare_personal, AutoParams, AutoRenderer, Layout, RenderConfig, Renderer};
 
 /// Read the whole WAV as per-channel f32 vectors plus the sample rate.
 fn read_wav(path: &str) -> Result<(Vec<Vec<f32>>, u32), String> {
@@ -62,13 +62,32 @@ pub fn itd_line(r: &hrtf_core::ItdReport) -> String {
     }
 }
 
-/// `--upmix-synth bin|bank` (D-140; default bin = the shipped per-bin synthesis).
+/// `--upmix-synth bin|bank|xfade` (D-140, D-200; default xfade, bin = the pre-D-200 per-bin
+/// synthesis).
 pub(crate) fn upmix_synth_arg(a: &Args) -> Result<hrtf_core::UpmixSynth, CliError> {
     match a.get("upmix-synth") {
         None => Ok(hrtf_core::UpmixSynth::default()),
-        Some(s) => hrtf_core::UpmixSynth::parse(s)
-            .ok_or_else(|| CliError::Usage(format!("--upmix-synth must be bin|bank, got '{s}'"))),
+        Some(s) => hrtf_core::UpmixSynth::parse(s).ok_or_else(|| {
+            CliError::Usage(format!("--upmix-synth must be bin|bank|xfade, got '{s}'"))
+        }),
     }
+}
+
+/// `--pan-center C` (D-240): centre slope of the pan image law, 0.25..=1 (default 0.5; 1 = the
+/// pre-D-240 law).
+pub(crate) fn pan_center_arg(a: &Args) -> Result<f64, CliError> {
+    match a.num::<f64>("pan-center")? {
+        None => Ok(hrtf_core::UpmixParams::default().pan_center),
+        Some(c) if (0.25..=1.0).contains(&c) => Ok(c),
+        Some(c) => Err(CliError::Usage(format!(
+            "--pan-center must be in 0.25..=1, got {c}"
+        ))),
+    }
+}
+
+enum Core {
+    Fixed(Box<Renderer>),
+    Auto(Box<AutoRenderer>),
 }
 
 pub fn run(argv: &[String]) -> Result<bool, CliError> {
@@ -79,6 +98,7 @@ pub fn run(argv: &[String]) -> Result<bool, CliError> {
             "upmix",
             "upmix-mode",
             "upmix-synth",
+            "pan-center",
             "block",
             "hrir",
             "lfe-gain-db",
@@ -95,7 +115,11 @@ pub fn run(argv: &[String]) -> Result<bool, CliError> {
     let [inp, outp] = a.positional.as_slice() else {
         return Err(CliError::Usage("render needs in.wav and out.wav".into()));
     };
+    // `auto` (D-250): the node's 7.1 sink with content detection. The file may have 2
+    // (FL FR), 6 (FL FR FC LFE RL RR, as PipeWire maps a 5.1 stream) or 8 channels.
+    let auto = a.get("layout") == Some("auto");
     let layout = match a.get("layout") {
+        Some("auto") => Layout::Surround71,
         Some(s) => {
             Layout::parse(s).ok_or_else(|| CliError::Usage(format!("unknown layout '{s}'")))?
         }
@@ -119,6 +143,7 @@ pub fn run(argv: &[String]) -> Result<bool, CliError> {
         })?,
     };
     let synth = upmix_synth_arg(&a)?;
+    let pan_center = pan_center_arg(&a)?;
     let block = a.block()?.unwrap_or(128);
     let lfe_db = a.num::<f64>("lfe-gain-db")?.unwrap_or(-6.0);
     let xo = a.num::<f64>("lf-crossover-hz")?;
@@ -126,7 +151,18 @@ pub fn run(argv: &[String]) -> Result<bool, CliError> {
     let (room_preset, room) = room_from_args(&a)?;
     let personal = a.personal()?;
 
-    let (chans, rate) = read_wav(inp)?;
+    let (mut chans, rate) = read_wav(inp)?;
+    if auto {
+        if !matches!(chans.len(), 2 | 6 | 8) {
+            return Err(format!(
+                "{inp} has {} channels; --layout auto takes 2, 6 or 8",
+                chans.len()
+            )
+            .into());
+        }
+        let n = chans[0].len();
+        chans.resize(8, vec![0.0; n]);
+    }
     if chans.len() != layout.channels() {
         return Err(format!(
             "{inp} has {} channels but layout {} needs {}",
@@ -145,11 +181,23 @@ pub fn run(argv: &[String]) -> Result<bool, CliError> {
     cfg.lfe_gain_db = lfe_db;
     cfg.upmix_params.mode = mode;
     cfg.upmix_params.synth = synth;
+    cfg.upmix_params.pan_center = pan_center;
     if let Some(x) = xo {
         cfg.lf_crossover_hz = x;
     }
     cfg.room = room;
-    let mut r = Renderer::new(&hrtf, rate as f64, cfg).map_err(|e| e.to_string())?;
+    let mut r = if auto {
+        Core::Auto(Box::new(
+            AutoRenderer::new(&hrtf, rate as f64, cfg, AutoParams::default())
+                .map_err(|e| e.to_string())?,
+        ))
+    } else {
+        Core::Fixed(Box::new(
+            Renderer::new(&hrtf, rate as f64, cfg).map_err(|e| e.to_string())?,
+        ))
+    };
+    // Detected mode per block start (auto only): (sample, mode).
+    let mut timeline: Vec<(usize, hrtf_core::Detected)> = Vec::new();
     let _fp = hrtf_core::rt::enable_ftz_daz();
 
     // Full tail: n_in + HRIR + EQ length - 2 frames, nothing cut.
@@ -168,11 +216,24 @@ pub fn run(argv: &[String]) -> Result<bool, CliError> {
             }
         }
         let refs: Vec<&[f32]> = inbuf.iter().map(|v| v.as_slice()).collect();
-        r.process(
-            &refs,
-            &mut out_l[lo..lo + block],
-            &mut out_r[lo..lo + block],
-        );
+        match &mut r {
+            Core::Fixed(r) => r.process(
+                &refs,
+                &mut out_l[lo..lo + block],
+                &mut out_r[lo..lo + block],
+            ),
+            Core::Auto(r) => {
+                r.process(
+                    &refs,
+                    &mut out_l[lo..lo + block],
+                    &mut out_r[lo..lo + block],
+                );
+                let d = r.detected();
+                if timeline.last().map(|t| t.1) != Some(d) {
+                    timeline.push((lo, d));
+                }
+            }
+        }
     }
     out_l.truncate(n_out);
     out_r.truncate(n_out);
@@ -202,25 +263,43 @@ pub fn run(argv: &[String]) -> Result<bool, CliError> {
     );
     eprintln!("{}", pinna_line(&rep.pinna));
     eprintln!("{}", itd_line(&rep.itd));
-    for si in r
-        .info()
-        .sources
-        .iter()
-        .filter(|s| !s.label.starts_with("grid"))
-    {
+    let (sources, stereo_info) = match &r {
+        Core::Fixed(r) => (&r.info().sources, r.info()),
+        Core::Auto(r) => (&r.info().sources, &r.info().stereo),
+    };
+    for si in sources.iter().filter(|s| !s.label.starts_with("grid")) {
         eprintln!(
             "cal gain:    {}: {:+.2} dB",
             si.label,
             20.0 * si.gain.log10()
         );
     }
-    if let Some(d) = r.info().lf_delay {
+    if let Some(d) = stereo_info.lf_delay {
         eprintln!(
             "LF split:    LR4 {} Hz, direct delay {d} samples",
             cfg.lf_crossover_hz
         );
     }
-    eprintln!("layout:      {}", layout.name());
+    if auto {
+        eprintln!("layout:      auto (7.1 input, content detected; D-250)");
+        for (i, (at, d)) in timeline.iter().enumerate() {
+            eprintln!(
+                "detected:    {:9.3} s  {}{}",
+                *at as f64 / rate as f64,
+                d.name(),
+                if i == 0 { " (start)" } else { "" }
+            );
+        }
+        eprintln!(
+            "transitions: {}",
+            match &r {
+                Core::Auto(r) => r.transitions(),
+                Core::Fixed(_) => 0,
+            }
+        );
+    } else {
+        eprintln!("layout:      {}", layout.name());
+    }
     if upmix {
         eprintln!(
             "upmix:       on, mode {}, synth {}",
@@ -230,7 +309,7 @@ pub fn run(argv: &[String]) -> Result<bool, CliError> {
     } else {
         eprintln!("upmix:       off");
     }
-    match &r.info().room {
+    match &stereo_info.room {
         None => eprintln!("room:        off"),
         Some(ri) => eprintln!(
             "room:        {} (amount {:+.1} dB re direct, decay {} ms, {} taps/ear, direct {:+.2} dB)",
@@ -250,7 +329,11 @@ pub fn run(argv: &[String]) -> Result<bool, CliError> {
             db(peak)
         );
     }
-    if r.fault() {
+    let fault = match &r {
+        Core::Fixed(r) => r.fault(),
+        Core::Auto(r) => r.fault(),
+    };
+    if fault {
         return Err(
             "renderer reported a fault (output is not trustworthy); not writing file"
                 .to_string()

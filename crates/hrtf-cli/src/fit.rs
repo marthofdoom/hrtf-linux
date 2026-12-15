@@ -119,6 +119,10 @@ enum Stage {
 /// T2 winner vs midpoint(winner, default) ('same' prefers the one nearer the default);
 /// T3a/T3b best-so-far vs default, played in BOTH A/B orders: the default is replaced only
 /// if the same candidate wins both (any 's', default win or disagreement -> default).
+/// Exception (D-190): a mild consistent lean. If the candidate won T2 against the point beyond
+/// it (so it beat a point on the default's far side as well as the opposite extreme), is at
+/// most half the aspect's range from the default, and T3a says 's' (acceptable, not better),
+/// the swapped-order T3b decides: 's' or the candidate adopts it, the default keeps the default.
 #[derive(Debug)]
 pub struct ContSearch {
     lo: f64,
@@ -129,6 +133,10 @@ pub struct ContSearch {
     cur: Option<(f64, f64)>,
     chosen: f64,
     trials: u32,
+    /// The candidate beat the point beyond it in T2 (D-190).
+    lean: bool,
+    /// T3a said 's' and the lean rule let the confirmation (T3b) proceed.
+    soft: bool,
 }
 
 impl ContSearch {
@@ -142,6 +150,8 @@ impl ContSearch {
             cur: Some((lo, hi)),
             chosen: def,
             trials: 0,
+            lean: false,
+            soft: false,
         }
     }
 
@@ -215,24 +225,34 @@ impl ContSearch {
             Stage::Midpoint => {
                 // X = winner, Y = midpoint; 'same' keeps the one nearer the default.
                 self.best = if p == Pick::X { x } else { y };
+                self.lean = p == Pick::Y;
                 self.go_vs_default();
             }
             Stage::VsDefault => {
                 // X = best so far, Y = default; a clear win is not enough, see T3b.
+                let small = (self.best - self.def).abs() <= (self.hi - self.lo) / 2.0 + 1e-9;
                 if p == Pick::X {
+                    self.stage = Stage::VsDefault2;
+                } else if p == Pick::Same && self.lean && small {
+                    // D-190: acceptable, not better; the swapped order must not object.
+                    self.soft = true;
                     self.stage = Stage::VsDefault2;
                 } else {
                     self.finish(y);
                 }
             }
-            Stage::VsDefault2 => self.finish(if p == Pick::X { x } else { y }),
+            Stage::VsDefault2 => self.finish(if p == Pick::X || (self.soft && p == Pick::Same) {
+                x
+            } else {
+                y
+            }),
             Stage::Done => {}
         }
     }
 }
 
-/// bin vs bank, up to 2 trials in opposite A/B orders. Pair is (bank, bin); bank is chosen
-/// only if it wins both (D-172).
+/// default synthesis (`xfade` since D-200, was bin) vs bank, up to 2 trials in opposite A/B
+/// orders. Pair is (bank, default); bank is chosen only if it wins both (D-172).
 #[derive(Debug)]
 pub struct SynthSearch {
     chosen: UpmixSynth,
@@ -243,7 +263,7 @@ pub struct SynthSearch {
 impl SynthSearch {
     pub fn new() -> Self {
         SynthSearch {
-            chosen: UpmixSynth::Bin,
+            chosen: UpmixSynth::default(),
             trials: 0,
             done: false,
         }
@@ -255,7 +275,7 @@ impl SynthSearch {
         self.trials += 1;
         if p != Pick::X {
             self.done = true;
-            self.chosen = UpmixSynth::Bin;
+            self.chosen = UpmixSynth::default();
         } else if self.trials >= 2 {
             self.done = true;
             self.chosen = UpmixSynth::Bank;
@@ -263,7 +283,7 @@ impl SynthSearch {
     }
 }
 
-/// A trial value: continuous aspects use the number, synth uses 0 = bin, 1 = bank.
+/// A trial value: continuous aspects use the number, synth uses 0 = default (xfade), 1 = bank.
 #[derive(Debug)]
 pub enum Search {
     Cont(ContSearch),
@@ -656,6 +676,8 @@ pub struct RenderSettings {
     pub lfe_gain_db: f64,
     pub block: usize,
     pub room: Option<hrtf_core::RoomParams>,
+    /// `[render] pan_center` (D-240); not a fit aspect, only mirrored so previews match the node.
+    pub pan_center: f64,
 }
 
 impl Default for RenderSettings {
@@ -667,6 +689,7 @@ impl Default for RenderSettings {
             lfe_gain_db: -6.0,
             block: 128,
             room: None,
+            pan_center: hrtf_core::UpmixParams::default().pan_center,
         }
     }
 }
@@ -783,9 +806,16 @@ pub fn parse_node_view(text: &str, base: &Path) -> NodeView {
                 },
                 ("render", "upmix_synth") => {
                     if x.as_str().and_then(UpmixSynth::parse).is_none() {
-                        report(format!("[{sec}] {k}: expected {}", "bin|bank"));
+                        report(format!("[{sec}] {k}: expected {}", "bin|bank|xfade"));
                     }
                 }
+                ("render", "pan_center") => match num(x) {
+                    Some(f) if (0.25..=1.0).contains(&f) => v.rs.pan_center = f,
+                    _ => report(format!(
+                        "[{sec}] {k}: expected {}",
+                        "a number in 0.25..=1.0"
+                    )),
+                },
                 ("render", "room") => match x.as_str().and_then(hrtf_core::RoomPreset::parse) {
                     Some(r) => room = Some(r),
                     None => report(format!(
@@ -963,6 +993,7 @@ impl Engine {
         cfg.lf_crossover_hz = self.rs.lf_crossover_hz;
         cfg.upmix_params.mode = self.rs.mode;
         cfg.upmix_params.synth = synth;
+        cfg.upmix_params.pan_center = self.rs.pan_center;
         cfg.room = self.rs.room;
         let mut r = Renderer::new(hrtf, RATE as f64, cfg).map_err(|e| e.to_string())?;
         let _fp = hrtf_core::rt::enable_ftz_daz();
@@ -1449,8 +1480,33 @@ pub fn toml_pairs(
         .collect()
 }
 
+/// What the config at `path` resolves to now for the fitted keys (defaults for absent keys
+/// or an unreadable file).
+fn current_values(path: &Path) -> (PersonalSettings, UpmixSynth) {
+    let Ok(text) = std::fs::read_to_string(path) else {
+        return (PersonalSettings::default(), UpmixSynth::default());
+    };
+    let base = path.parent().unwrap_or(Path::new("."));
+    let p = parse_node_view(&text, base).personal;
+    let synth = text
+        .parse::<toml::Table>()
+        .ok()
+        .and_then(|t| {
+            t.get("render")?
+                .get("upmix_synth")?
+                .as_str()
+                .and_then(UpmixSynth::parse)
+        })
+        .unwrap_or(UpmixSynth::default());
+    (p, synth)
+}
+
 fn reset_pairs() -> Vec<(String, String)> {
-    toml_pairs(&PersonalSettings::default(), UpmixSynth::Bin, &Aspect::ALL)
+    toml_pairs(
+        &PersonalSettings::default(),
+        UpmixSynth::default(),
+        &Aspect::ALL,
+    )
 }
 
 // ---------------------------------------------------------------------------------------
@@ -1587,7 +1643,12 @@ pub enum Outcome {
 
 fn fmt_val(a: Aspect, v: f64) -> String {
     if a == Aspect::UpmixSynth {
-        (if v >= 0.5 { "bank" } else { "bin" }).to_string()
+        (if v >= 0.5 {
+            "bank"
+        } else {
+            UpmixSynth::default().name()
+        })
+        .to_string()
     } else {
         format!("{v:.2}")
     }
@@ -1598,7 +1659,7 @@ fn set_value(a: Aspect, v: f64, p: &mut PersonalSettings, synth: &mut UpmixSynth
         *synth = if v >= 0.5 {
             UpmixSynth::Bank
         } else {
-            UpmixSynth::Bin
+            UpmixSynth::default()
         };
     } else {
         let _ = p.set(a.key(), v);
@@ -1644,7 +1705,7 @@ pub fn run_session(
     start: PersonalSettings,
 ) -> Result<Outcome, String> {
     let mut cur = start;
-    let mut synth = UpmixSynth::Bin;
+    let mut synth = UpmixSynth::default();
     let mut rng = Rng(c.seed | 1);
     let mut prev_x_first = false;
     let mut results = Vec::new();
@@ -1887,7 +1948,7 @@ pub fn run_fit(
         if let Some(w) = why {
             say!(
                 c,
-                "Skipping upmix_synth: {w}, so the bin/bank choice would not be used."
+                "Skipping upmix_synth: {w}, so the xfade/bank choice would not be used."
             );
             eff.retain(|a| *a != Aspect::UpmixSynth);
         }
@@ -1928,11 +1989,34 @@ pub fn run_fit(
             r.trials
         );
     }
-    let pairs = toml_pairs(&p, synth, aspects);
+    // D-191: only values that differ from what the config resolves to now are written.
+    let (now_p, now_synth) = current_values(&c.config);
+    let pairs: Vec<(String, String)> = toml_pairs(&p, synth, aspects)
+        .into_iter()
+        .zip(aspects)
+        .filter(|(_, a)| match a {
+            Aspect::UpmixSynth => synth != now_synth,
+            _ => {
+                let (new, old) = (p.get(a.key()), now_p.get(a.key()));
+                match (new, old) {
+                    (Some(n), Some(o)) => (n - o).abs() > 1e-9,
+                    _ => true,
+                }
+            }
+        })
+        .map(|(kv, _)| kv)
+        .collect();
     say!(c);
-    say!(c, "Settings ([render] in hrtf.toml):");
-    for (k, v) in &pairs {
-        say!(c, "  {k} = {v}");
+    if pairs.is_empty() {
+        say!(
+            c,
+            "No changes: your current settings already match the result."
+        );
+    } else {
+        say!(c, "Settings ([render] in hrtf.toml):");
+        for (k, v) in &pairs {
+            say!(c, "  {k} = {v}");
+        }
     }
     if let Some(dir) = c.state_dir.clone() {
         let path = dir.join("fit-result.json");
@@ -1940,6 +2024,9 @@ pub fn run_fit(
         std::fs::create_dir_all(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
         std::fs::write(&path, body + "\n").map_err(|e| format!("{}: {e}", path.display()))?;
         say!(c, "Saved a copy to {}", path.display());
+    }
+    if pairs.is_empty() {
+        return Ok(true);
     }
     if no_save {
         say!(c, "--no-save: the config was not touched.");
@@ -2215,6 +2302,77 @@ mod tests {
         }
     }
 
+    /// D-190: a mild consistent lean survives a 'same' at T3 if the swapped order agrees.
+    #[test]
+    fn lean_same_at_t3_adopts_candidate_when_swapped_order_agrees() {
+        for t3b in [Pick::Same, Pick::X] {
+            let mut s = cont(Aspect::PinnaStrength);
+            s.answer(Pick::X); // 0.3 beats 1.0
+            s.answer(Pick::Y); // 0.65 beats 0.3
+            assert_eq!(s.pair(), Some((0.65, 1.0)));
+            s.answer(Pick::Same); // acceptable
+            assert!(!s.done() && s.reverse_order());
+            s.answer(t3b);
+            assert!(s.done());
+            assert_eq!((s.chosen(), s.trials()), (0.65, 4));
+        }
+        // Default better in either order -> default.
+        let mut s = cont(Aspect::PinnaStrength);
+        s.answer(Pick::X);
+        s.answer(Pick::Y);
+        s.answer(Pick::Same);
+        s.answer(Pick::Y);
+        assert_eq!((s.chosen(), s.trials()), (1.0, 4));
+        let mut s = cont(Aspect::PinnaStrength);
+        s.answer(Pick::X);
+        s.answer(Pick::Y);
+        s.answer(Pick::Y);
+        assert_eq!((s.chosen(), s.trials()), (1.0, 3));
+        // Candidate wins T3a, 's' in the swapped order: still strict -> default.
+        let mut s = cont(Aspect::PinnaStrength);
+        s.answer(Pick::X);
+        s.answer(Pick::Y);
+        s.answer(Pick::X);
+        s.answer(Pick::Same);
+        assert_eq!((s.chosen(), s.trials()), (1.0, 4));
+        // Other aspects: itd 1.1 after 1.2 -> 1.1 beaten at the midpoint stage.
+        let mut s = cont(Aspect::ItdScale);
+        s.answer(Pick::Y); // 1.2
+        s.answer(Pick::Y); // 1.1 beats 1.2
+        s.answer(Pick::Same);
+        s.answer(Pick::Same);
+        assert_eq!((s.chosen(), s.trials()), (1.1, 4));
+    }
+
+    /// Without a lean (the extreme won T2, or T2 was 'same') a 'same' at T3 keeps the default.
+    #[test]
+    fn no_lean_same_at_t3_keeps_default() {
+        let mut s = cont(Aspect::PinnaStrength);
+        s.answer(Pick::X); // 0.3
+        s.answer(Pick::X); // 0.3 beats 0.65
+        s.answer(Pick::Same);
+        assert_eq!((s.chosen(), s.trials()), (1.0, 3));
+        let mut s = cont(Aspect::PinnaStrength);
+        s.answer(Pick::X);
+        s.answer(Pick::Same); // keeps 0.65 (nearer default), no lean
+        assert_eq!(s.pair(), Some((0.65, 1.0)));
+        s.answer(Pick::Same);
+        assert_eq!((s.chosen(), s.trials()), (1.0, 3));
+    }
+
+    /// The move-size guard (<= half the range) rejects a far candidate even with a lean.
+    #[test]
+    fn lean_far_candidate_keeps_default() {
+        let mut s = ContSearch::new(0.0, 10.0, 5.0);
+        s.answer(Pick::X); // 0.0
+        s.answer(Pick::Y); // 2.5 beats 0.0
+        s.best = 0.0; // force a candidate 5 away from a default 5 with range 10 ...
+        s.def = 9.0; // ... now 9 away: more than half the range
+        s.cur = Some((0.0, 9.0));
+        s.answer(Pick::Same);
+        assert_eq!(s.chosen(), 9.0);
+    }
+
     #[test]
     fn t2_same_prefers_midpoint() {
         let mut s = cont(Aspect::ItdScale);
@@ -2268,11 +2426,11 @@ mod tests {
             let mut s = Search::new(Aspect::UpmixSynth);
             s.answer(p);
             assert!(s.pair().is_none());
-            assert!(matches!(&s, Search::Synth(x) if x.chosen == UpmixSynth::Bin));
+            assert!(matches!(&s, Search::Synth(x) if x.chosen == UpmixSynth::default()));
             let mut s = Search::new(Aspect::UpmixSynth);
             s.answer(Pick::X);
             s.answer(p);
-            assert!(matches!(&s, Search::Synth(x) if x.chosen == UpmixSynth::Bin));
+            assert!(matches!(&s, Search::Synth(x) if x.chosen == UpmixSynth::default()));
         }
     }
 
@@ -2538,7 +2696,7 @@ mod tests {
 
     /// Pure replay of the session's search + A/B order logic with a scripted listener.
     /// `listener(aspect, x, y, x_first)` -> answer. Returns the answers given and the chosen
-    /// value per aspect (synth: 0 bin, 1 bank).
+    /// value per aspect (synth: 0 default (xfade), 1 bank).
     fn simulate(
         aspects: &[Aspect],
         seed: u64,
@@ -2562,6 +2720,30 @@ mod tests {
             });
         }
         (answers, chosen)
+    }
+
+    /// A listener who answers 'same' whenever the first answer was not 's' in a trial of a
+    /// fresh aspect, or 1/2 for T1 and 's' afterwards, must not drift off the defaults.
+    #[test]
+    fn position_bias_then_same_stays_default() {
+        for seed in 1..300u64 {
+            for fixed in [Answer::One, Answer::Two] {
+                let mut n = 0;
+                let (_, ch) = simulate(&Aspect::ALL, seed, |_, _, _, _| {
+                    n += 1;
+                    if n % 2 == 1 {
+                        fixed
+                    } else {
+                        Answer::Same
+                    }
+                });
+                // Everything is either default or (with a coincidental lean) a mild step,
+                // never an extreme.
+                for (c, d) in ch.iter().zip(defaults()) {
+                    assert!((c - d).abs() <= 0.35 + 1e-9, "seed {seed} {fixed:?} {ch:?}");
+                }
+            }
+        }
     }
 
     fn defaults() -> Vec<f64> {
@@ -2620,6 +2802,138 @@ mod tests {
             });
             assert_eq!(ch, vec![1.2, 1.2, 0.3, 1.0], "seed {seed}");
         }
+    }
+
+    /// The owner's first real run (2026-11-08, fit-result.json): everything default except a
+    /// consistent lean to pinna_strength 0.65. Only that key is offered and written.
+    #[test]
+    fn owner_log_regression_pinna_strength_lean() {
+        let d = tdir("ownerlog");
+        let rank = |v: f64| match v {
+            v if same(v, 1.0) => 3.0,
+            v if same(v, 0.9) || same(v, 1.1) => 2.0,
+            v if same(v, 0.8) || same(v, 1.2) => 1.0,
+            _ => 0.0,
+        };
+        let (answers, ch) = simulate(&Aspect::ALL, 0x00f1_7ed5, |a, x, y, xf| {
+            let pick_x = match a {
+                Aspect::UpmixSynth => None,
+                Aspect::PinnaStrength => {
+                    if same(x, 0.65) && same(y, 1.0) {
+                        None
+                    } else {
+                        let s = |v: f64| {
+                            if same(v, 0.65) {
+                                2.0
+                            } else if same(v, 0.3) {
+                                1.0
+                            } else {
+                                0.0
+                            }
+                        };
+                        Some(s(x) > s(y))
+                    }
+                }
+                Aspect::ItdScale => Some(rank(x) > rank(y)),
+                Aspect::PinnaFreqScale => {
+                    let r = |v: f64| if same(v, 0.88) { 0.0 } else { rank(v) };
+                    Some(r(x) > r(y))
+                }
+            };
+            match pick_x {
+                None => Answer::Same,
+                Some(px) => {
+                    if px == xf {
+                        Answer::One
+                    } else {
+                        Answer::Two
+                    }
+                }
+            }
+        });
+        assert_eq!(ch, vec![1.0, 1.0, 0.65, 0.0]);
+        let mut script: Vec<&str> = answers
+            .iter()
+            .map(|a| match a {
+                Answer::One => "1",
+                Answer::Two => "2",
+                _ => "s",
+            })
+            .collect();
+        script.push("y");
+        let (mut c, _, buf) = ctx(&d, &script.join(","), true);
+        std::fs::write(&c.config, "[render]\nupmix = true\n").unwrap();
+        run_fit(
+            &mut c,
+            &Aspect::ALL,
+            PersonalSettings::default(),
+            &hrtf_core::default_hrir_path(),
+            false,
+        )
+        .unwrap();
+        let out = String::from_utf8_lossy(&buf.borrow()).to_string();
+        assert!(out.contains("  pinna_strength = 0.65"), "{out}");
+        assert!(out.contains("Save these settings"), "{out}");
+        assert!(!out.contains("No changes"), "{out}");
+        let t = std::fs::read_to_string(&c.config).unwrap();
+        assert_eq!(t, "[render]\nupmix = true\npinna_strength = 0.65\n");
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    /// Every aspect ends at its current value: no prompt, no backup, no config write.
+    #[test]
+    fn no_op_result_does_not_ask_or_write() {
+        let d = tdir("noop");
+        // 'y' stays unread; explicit default-valued keys already match.
+        let (mut c, _, buf) = ctx(&d, "s,s,s,s,y", true);
+        let cfg = "[render]\nupmix = true\nitd_scale = 1.0\n";
+        std::fs::write(&c.config, cfg).unwrap();
+        run_fit(
+            &mut c,
+            &Aspect::ALL,
+            PersonalSettings::default(),
+            &hrtf_core::default_hrir_path(),
+            false,
+        )
+        .unwrap();
+        let out = String::from_utf8_lossy(&buf.borrow()).to_string();
+        assert!(
+            out.contains("No changes: your current settings already match the result."),
+            "{out}"
+        );
+        assert!(
+            !out.contains("Save these settings") && !out.contains("Not saved"),
+            "{out}"
+        );
+        assert_eq!(std::fs::read_to_string(&c.config).unwrap(), cfg);
+        assert!(!d.join("hrtf.toml.bak-fit-20261108").exists());
+        assert!(d.join("state/fit-result.json").exists());
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    /// A config that differs from the result gets only the differing keys.
+    #[test]
+    fn only_differing_keys_are_written() {
+        let d = tdir("diffonly");
+        let (mut c, _, buf) = ctx(&d, "s,s,s,s,y", true);
+        std::fs::write(&c.config, "[render]\nitd_scale = 1.1\nupmix = true\n").unwrap();
+        run_fit(
+            &mut c,
+            &Aspect::ALL,
+            PersonalSettings::default(),
+            &hrtf_core::default_hrir_path(),
+            false,
+        )
+        .unwrap();
+        let t = std::fs::read_to_string(&c.config).unwrap();
+        assert_eq!(t, "[render]\nitd_scale = 1.0\nupmix = true\n");
+        assert!(d.join("hrtf.toml.bak-fit-20261108").exists());
+        let out = String::from_utf8_lossy(&buf.borrow()).to_string();
+        assert!(
+            out.contains("  itd_scale = 1.0") && !out.contains("pinna_strength ="),
+            "{out}"
+        );
+        let _ = std::fs::remove_dir_all(&d);
     }
 
     /// End to end (real renders, fake player) with a consistent listener; the written
@@ -2729,7 +3043,7 @@ mod tests {
     fn node_view_matches_node_parser() {
         let good = [
             "",
-            "[render]\nupmix = false\nupmix_mode = \"passthrough\"\nlf_crossover_hz = 0\nlfe_gain_db = -3\nitd_scale = 1.1\npinna_strength = 0.5\n[node]\nblock = 64\nname = \"my.sink\"\n",
+            "[render]\nupmix = false\nupmix_mode = \"passthrough\"\nlf_crossover_hz = 0\nlfe_gain_db = -3\nitd_scale = 1.1\npinna_strength = 0.5\npan_center = 0.8\n[node]\nblock = 64\nname = \"my.sink\"\n",
             "[headphone]\ntype = \"closed\"\n[render]\nroom_amount_db = -20.0\npinna_freq_scale = 0.9\n",
             "[render]\nroom = \"light\"\nupmix_synth = \"bank\"\n[routing]\nx = 1\n",
         ];
@@ -2752,6 +3066,7 @@ mod tests {
             assert_eq!(v.rs.lf_crossover_hz, n.lf_crossover_hz, "{t}");
             assert_eq!(v.rs.lfe_gain_db, n.lfe_gain_db, "{t}");
             assert_eq!(v.rs.block, n.block, "{t}");
+            assert_eq!(v.rs.pan_center, n.pan_center, "{t}");
             assert_eq!(v.node_name, n.name, "{t}");
             assert_eq!(v.personal, n.personal(), "{t}");
             assert_eq!(v.rs.room, n.room_params().unwrap(), "{t}");

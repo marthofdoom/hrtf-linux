@@ -490,7 +490,7 @@ fn freq_scale_moves_notch() {
 /// Gate 4: level neutrality (D-016) with the bounds of tests/levels.rs / tests/pinna.rs
 /// (calibration recomputed from the transformed set) plus the DAR sweep, for itd_scale
 /// 0.8 / 1.2 and pinna_freq_scale 0.85 / 1.2. One per-octave COLORATION bound is exceeded
-/// and only printed: f = 0.85, stereo upmix, 4 kHz octave (by <= 0.17 dB; D-165).
+/// and only printed: f = 0.85, stereo upmix, 4 kHz octave (by <= 0.17 dB with `xfade`, D-165 / D-203).
 #[test]
 fn level_neutral_personal() {
     let bounds: [(&str, f64, f64); 8] = [
@@ -498,7 +498,7 @@ fn level_neutral_personal() {
         ("pink", 0.1, 0.5),
         ("oct 125 Hz", 1.5, 1.5),
         ("oct 1 kHz", 2.5, 2.5),
-        ("oct 4 kHz", 2.0, 4.0),
+        ("oct 4 kHz", 2.0, 4.75), // upmix 4.0 -> 4.75: D-203 (tests/levels.rs)
         ("oct 8 kHz", 6.5, 3.5),
         ("tone 1 kHz", 3.5, 3.5),
         ("tone 60 Hz", 0.5, 0.5),
@@ -534,10 +534,15 @@ fn level_neutral_personal() {
                 if d.iter().any(|v| v.abs() > bound) {
                     let msg = format!("{sname} {name} {sig}: {:+.2}/{:+.2}", d[0], d[1]);
                     // The one known exceed (D-165): the moved notch lowers the 4 kHz octave
-                    // of the upmix (KEMAR -3.42/-3.64 -> -3.94/-4.17 vs 4.0): coloration
-                    // of the transform itself, not a level error (pink stays < 0.1 dB).
+                    // of the upmix (KEMAR -3.42/-3.64 -> -3.94/-4.17 vs 4.0 with `bin`;
+                    // `xfade`, D-203: -4.10/-4.25 -> -4.68/-4.84 vs 4.75): coloration of the
+                    // transform itself, not a level error (pink stays < 0.1 dB).
+                    // D-240 (pan image law): decorrelated content's fluctuating direct share
+                    // lands nearer the front, where KEMAR's 4 kHz octave is lower: KEMAR
+                    // -4.10/-4.25 -> -4.48/-4.43 (inside 4.75), this item -4.68/-4.84 ->
+                    // -5.06/-4.97, so its allowance is 0.5 (was 0.25). Pink unchanged.
                     if (sname, name, sig) == ("f=0.85", "stereo on", "oct 4 kHz")
-                        && d.iter().all(|v| v.abs() <= bound + 0.25)
+                        && d.iter().all(|v| v.abs() <= bound + 0.5)
                     {
                         println!("  KNOWN EXCEED (D-165, not gated): {msg}");
                         known.push(msg);

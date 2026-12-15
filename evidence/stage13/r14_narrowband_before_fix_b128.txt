@@ -1,0 +1,4 @@
+B=128 fc 1000: 2 / 864 cases muted ["az-115 el-30 off121", "az115 el-30 off121"]
+B=128 fc 1250: 2 / 864 cases muted ["az-125 el-30 off121", "az125 el-30 off121"]
+B=128 fc 1600: 0 / 864 cases muted []
+B=128 fc 2000: 24 / 864 cases muted ["az-100 el-30 off121", "az100 el-30 off121", "az-125 el0 off121", "az-115 el0 off121", "az-55 el0 off121", "az55 el0 off121", "az115 el0 off121", "az125 el0 off121"]

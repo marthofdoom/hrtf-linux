@@ -1,0 +1,23 @@
+cpu: AMD Ryzen 7 5800X 8-Core Processor
+target feature avx2 enabled at compile time: false
+hrir: MIT / KEMAR, normal pinna, ir_len 821, 48000 Hz
+room: off
+pinna:       strength 1, freq scale 1 (measured HRTF, transform off)
+itd:         scale 1 (measured HRTF, transform off)
+
+| config | block | mean ns/block | p99 ns/block | max ns/block | mean % of one core | p99 % of one core |
+|---|---|---|---|---|---|---|
+| mono | 256 | 27570 | 34766 | 45736 | 0.52 | 0.65 |
+| stereo (upmix off) | 256 | 33922 | 43612 | 50986 | 0.64 | 0.82 |
+| stereo upmix (independent L/R noise) | 256 | 74931 | 94377 | 119004 | 1.40 | 1.77 |
+| stereo upmix (panned single source) | 256 | 60492 | 77786 | 89649 | 1.13 | 1.46 |
+| stereo upmix (time-offset source, v2 keep path) | 256 | 66293 | 87595 | 103184 | 1.24 | 1.64 |
+| 5.1 | 256 | 42438 | 54783 | 64912 | 0.80 | 1.03 |
+| 7.1 | 256 | 46628 | 56807 | 68279 | 0.87 | 1.07 |
+| 7.1 subnormal input, no FTZ/DAZ | 256 | 64134 | 76043 | 87314 | 1.20 | 1.43 |
+| stereo upmix subnormal input, no FTZ/DAZ | 256 | 69109 | 81253 | 95310 | 1.30 | 1.52 |
+| 7.1 subnormal input, FTZ/DAZ on | 256 | 46604 | 57659 | 68759 | 0.87 | 1.08 |
+| stereo upmix subnormal input, FTZ/DAZ on | 256 | 48922 | 70453 | 82595 | 0.92 | 1.32 |
+| upmix worst-case bound (39-src conv) | 256 | 119886 | 147438 | 391658 | 2.25 | 2.76 |
+
+gate: 7.1 @ B=256 mean < 3% of one core: PASS (0.87%)

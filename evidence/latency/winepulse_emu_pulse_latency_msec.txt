@@ -1,0 +1,42 @@
+PULSE_LATENCY_MSEC=None
+winepulse def_period = 10*minreq = 26.67 ms -> mmdevapi clamp >=10 ms -> period 26.67 ms
+granted:   minreq 1280 fr (26.67 ms) tlength 3200 fr (66.67 ms) prebuf 1 maxlength 3840
+[full] write->sink-out latency p50 74.6 ms min 42.6 max 80.0; PA underflows 0 in 8 s
+
+PULSE_LATENCY_MSEC=5
+winepulse def_period = 10*minreq = 26.67 ms -> mmdevapi clamp >=10 ms -> period 26.67 ms
+granted:   minreq 128 fr (2.67 ms) tlength 384 fr (8.00 ms) prebuf 257 maxlength 524288
+[full] write->sink-out latency p50 176.0 ms min 167.0 max 176.0; PA underflows 299 in 8 s
+
+PULSE_LATENCY_MSEC=10
+winepulse def_period = 10*minreq = 26.67 ms -> mmdevapi clamp >=10 ms -> period 26.67 ms
+granted:   minreq 128 fr (2.67 ms) tlength 368 fr (7.67 ms) prebuf 241 maxlength 524288
+[full] write->sink-out latency p50 176.0 ms min 165.8 max 176.0; PA underflows 299 in 8 s
+
+PULSE_LATENCY_MSEC=20
+winepulse def_period = 10*minreq = 50.00 ms -> mmdevapi clamp >=10 ms -> period 50.00 ms
+granted:   minreq 240 fr (5.00 ms) tlength 720 fr (15.00 ms) prebuf 481 maxlength 524288
+[full] write->sink-out latency p50 323.0 ms min 312.0 max 323.0; PA underflows 159 in 8 s
+
+PULSE_LATENCY_MSEC=None
+winepulse def_period = 10*minreq = 26.67 ms -> mmdevapi clamp >=10 ms -> period 26.67 ms
+granted:   minreq 1280 fr (26.67 ms) tlength 3200 fr (66.67 ms) prebuf 1 maxlength 3840
+[two] write->sink-out latency p50 58.6 ms min 26.5 max 64.0; PA underflows 1 in 8 s
+
+PULSE_LATENCY_MSEC=5
+winepulse def_period = 10*minreq = 26.67 ms -> mmdevapi clamp >=10 ms -> period 26.67 ms
+granted:   minreq 128 fr (2.67 ms) tlength 384 fr (8.00 ms) prebuf 257 maxlength 524288
+[two] write->sink-out latency p50 176.0 ms min 167.8 max 176.0; PA underflows 299 in 8 s
+
+PULSE_LATENCY_MSEC=10
+winepulse def_period = 10*minreq = 26.67 ms -> mmdevapi clamp >=10 ms -> period 26.67 ms
+granted:   minreq 128 fr (2.67 ms) tlength 368 fr (7.67 ms) prebuf 241 maxlength 524288
+[two] write->sink-out latency p50 176.0 ms min 167.9 max 176.0; PA underflows 299 in 8 s
+
+PULSE_LATENCY_MSEC=20
+winepulse def_period = 10*minreq = 50.00 ms -> mmdevapi clamp >=10 ms -> period 50.00 ms
+granted:   minreq 240 fr (5.00 ms) tlength 720 fr (15.00 ms) prebuf 481 maxlength 524288
+[two] write->sink-out latency p50 323.0 ms min 312.3 max 323.0; PA underflows 159 in 8 s
+
+
+[exited with code 0]

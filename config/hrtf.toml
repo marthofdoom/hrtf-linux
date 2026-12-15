@@ -31,13 +31,24 @@ lfe_gain_db = -6.0
 # Stereo upmix mode (read at node start; no hot reload, restart the node or relaunch the game):
 #   auto (default) | relocate (old behaviour: relocates everything; ~-0.3 dB on kept-type content) | passthrough
 # upmix_mode = "auto"
-# Stereo upmix synthesis (D-140; read at node start):
-#   bin (default) = per-bin gains on the FFT frame. Can CRACKLE on dense music (a small step at
-#     every block boundary: edge/inner 3.7-9.6 vs 1.0 clean).
+# Stereo upmix synthesis (D-140, D-200; read at node start):
+#   xfade (default) = per-bin gains on consistent FFT frames, crossfaded over each block, plus a
+#     junction splice: the block-boundary crackle of `bin` is gone in band (edge/inner below
+#     20 kHz 1.17 / 1.05 / 1.08 at block 64 / 128 / 256, was 2.4-3.0); same placement as `bin`.
+#   bin = the pre-D-200 per-bin synthesis. Can CRACKLE on dense music (a small step at every block
+#     boundary: edge/inner 3.7-9.6 vs 1.0 clean).
 #   bank (opt-in) = time-domain band bank, crossfaded per sample: crackle gone (0.94-1.04), but
 #     ~1.85x upmix CPU on dense content (use block >= 128) and worse placement of MIXTURES of
 #     panned + binaural/ambient sources (location class 5: mean error 32 -> 36-41 deg).
-# upmix_synth = "bin"
+# upmix_synth = "xfade"
+# Stereo pan image law (D-240; read at node start): how far a MILD left/right level pan is placed
+# off centre. Azimuth = 90 deg x t x (c + (1 - c) t^2), t = the pan position (-1..1, linear in the
+# constant-power pan angle), c = pan_center, 0.25..1.0.
+#   0.5 (default): 3.3 deg per dB near the centre (5 dB -> 17 deg, 10 dB -> 38 deg, 20 dB -> 69 deg),
+#     so a mild pan (close sounds: weapon handling, UI, own footsteps) stays a mild offset.
+#   1.0 = the pre-D-240 law: 6.6 deg per dB (5 dB -> 31 deg, 10 dB -> 55 deg, 20 dB -> 79 deg).
+# Hard pans reach +-90 deg for every value. Lower = narrower centre.
+# pan_center = 0.5
 # OPTIONAL room model (D-102, D-110..D-114): a few early reflections + a short decorrelated
 # tail on the HRTF-rendered part only (not on passthrough/kept content, not below the LF
 # crossover). off (default, bit-identical anechoic) | light | medium | custom. Absent = the
@@ -66,8 +77,14 @@ type = "none"
 # PipeWire sink the apps target (hrtfctl on makes it the default sink).
 name = "hrtf.sink"
 description = "HRTF Spatial Audio"
-# Channel layout the sink advertises: stereo (main path) | mono | 5.1 | 7.1 (optional
-# virtual surround device, D-006; run a second instance with another name for it).
+# Channel layout the sink advertises:
+#   stereo  the sink is stereo: every app and game sends 2 channels, rendered by the stereo upmix.
+#   auto    the sink is 7.1, so a game can choose 5.1 or 7.1 (games without a speaker setting,
+#           e.g. XAudio2 titles, then send 7.1). The renderer decides from the signal (D-250,
+#           docs/SURROUND.md): only FL/FR carry sound -> the stereo upmix, exactly as "stereo";
+#           5.1 content -> 5.1 (surrounds at +-110 deg); 7.1 content -> 7.1. `hrtfctl status`
+#           (line `detected:`) and the tray show what was detected.
+#   5.1 | 7.1 | mono   a fixed sink without detection (a stereo stream into it is NOT upmixed).
 layout = "stereo"
 # Core block B (power of two). Quanta that are multiples of B add 0 latency; a smaller
 # or odd quantum q adds B - gcd(q, B) samples (logged loudly). D-024.

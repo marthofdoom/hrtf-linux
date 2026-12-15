@@ -12,8 +12,12 @@
 //! * `g = (cos φ, sin φ)` from the eigenvector; pan angle `φ ∈ [0, π/2]`.
 //! * direct fraction `f = (λ1 - λ2) / λ1`; direct weight `w = f^direct_exponent`, scaled
 //!   to 0 as the dominant component becomes anti-phase (anti-phase = ambience).
-//! * azimuth `θ = width · (1 - 4φ/π)` (constant-power pan law inverted: hard left -> +width,
-//!   centre -> 0, hard right -> -width). Front hemisphere only.
+//! * azimuth `θ = width · h(t)`, `t = 1 - 4φ/π` the pan position (hard left -> +1, centre -> 0,
+//!   hard right -> -1) and `h(t) = t·(c + (1 - c)·t²)` the pan image law (D-240, [`pan_image`],
+//!   `c = pan_center`, default 0.5): slope `c` at the centre (c = 0.5 is the stereophonic law of
+//!   sines for a ±90° pair there, so a mild level pan stays a mild offset), `h(±1) = ±1` (hard
+//!   pans reach ±width as before). `c = 1` is the pre-D-240 law `θ = width · t` (the
+//!   constant-power pan law inverted as an azimuth), bit-identical. Front hemisphere only.
 //!
 //! Per bin (band values linearly interpolated between band centres):
 //! * projection `p = gᵀx`, mono direct signal `s = w·p`, ambience
@@ -70,9 +74,12 @@
 //! time-variation is kept small by one-pole smoothing of the covariances. Measured in
 //! `tests/upmix.rs` (moving-pan sine discontinuity, click pre-echo) and `evidence/`.
 //! That aliasing, and the per-block gain switch across all partitions, are the block-edge
-//! "crackle" on dense content (D-140). The opt-in `UpmixSynth::Bank` synthesis
-//! (`synthesise`) avoids both with a causal time-domain band bank and per-sample
-//! crossfaded gains, at the costs documented in D-140 (CPU, mixtures).
+//! "crackle" on dense content (D-140). The default `UpmixSynth::Xfade` synthesis
+//! (`process_xf`, D-200) applies the same per-bin gains to consistent frames whose gains
+//! crossfade over each block (removes the switch; the aliasing is reduced by the junction
+//! match before the DF EQ, D-202). The opt-in `UpmixSynth::Bank` synthesis (`synthesise`)
+//! avoids both with a causal time-domain band bank and per-sample crossfaded gains, at the
+//! costs documented in D-140 (CPU, mixtures).
 //!
 //! # Gaming bias
 //! Covariance smoothing is power-weighted, so a loud onset (footstep, shot) dominates
@@ -143,12 +150,117 @@ const KEEP_FRESH_PAN_Q: f64 = 0.1;
 const KEEP_ONE_DOM_DB: f64 = 6.0;
 const KEEP_ONE_FALL_DB: f64 = 10.0;
 const KEEP_ONE_Z: f64 = 3.0;
+/// Upmix v2 classifier raw-mute rule (D-180, `Upmixer::mute_window`): in the first
+/// `KEEP_MUTE_WIN_MS` after an onset of one channel's low band (4th-order Butterworth
+/// low-pass at `KEEP_MUTE_LP_HZ`; onset = a `KEEP_MUTE_SUB`-sample sub-window
+/// `KEEP_MUTE_JUMP_DB` over that channel's recent level), the other channel's low band (minus
+/// its in-phase copy of the louder one) holds at least `KEEP_MUTE_WIN_DB` less energy: the
+/// new content is a hard pan, whatever the quieter channel
+/// holds (its reverb has barely started, ERs, a bed). A head's far ear is never that far down
+/// at low frequencies (KEMAR, all 710 directions: <= 12.8 dB at 1 kHz, 9.3 dB at 700 Hz,
+/// 1/3 octave), and it arrives within the window (ITD <= 0.8 ms); measured, KEMAR binaural
+/// onsets with reverb reach 17.6 dB in the window (ITD race, frame alignment), hence the
+/// 20 dB gate (D-186). Time-domain, so the window does not grow with B (a 2B frame
+/// at B = 256 is 10.7 ms: a reverb with no pre-delay fills it). `KEEP_MUTE_LF_SHARE`: the
+/// louder channel's low band must hold >= this share of its broadband energy in the window
+/// (narrowband 1.25 kHz content still holds 2.7 % at 800 Hz; what keeps narrowband 1-2 kHz
+/// binaural bursts out is the 20 dB window gate and the 10 % frame-range share, D-186:
+/// `probe_narrowband_mute` 0 of 864 KEMAR cases per fc and B; 600 Hz was tried and lost
+/// pink gunshots at B = 256 to this 1 % share).
+const KEEP_MUTE_DB: f64 = 18.0;
+const KEEP_MUTE_LP_HZ: f64 = 800.0;
+/// Biquad Qs of the raw-mute window low-pass (4th-order Butterworth).
+const KEEP_MUTE_LP_Q: [f64; 2] = [0.5412, 1.3066];
+const KEEP_MUTE_SUB: usize = 16;
+const KEEP_MUTE_WIN_MS: f64 = 3.0;
+const KEEP_MUTE_JUMP_DB: f64 = 12.0;
+/// Sub-windows the onset detection sums (3 x 16 samples ~ 1 ms).
+const KEEP_MUTE_DET: usize = 3;
+const KEEP_MUTE_LF_SHARE: f64 = 0.01;
+/// Least RAW low-band dominance (dB, before the in-phase removal) of a raw-mute verdict: a
+/// centred / mono low band (L ~ R) is all "in-phase" and would read as infinite dominance
+/// while another, simultaneous source gives the frame its dominance (Opus review r14).
+const KEEP_MUTE_RAW_DB: f64 = 6.0;
+/// Least window dominance (dB) of a raw-mute window verdict (D-186): KEMAR binaural onsets
+/// with reverb reach 17.6 dB in the 3 ms window (az 145 el -30, B = 256; 16.1 at B = 64),
+/// i.e. the first 18 dB gate had 0.4 dB margin.
+const KEEP_MUTE_WIN_DB: f64 = 20.0;
+/// Window gate at B >= 256 (coordinator decision, D-186): worst KEMAR binaural window 18.7 dB
+/// there, so 22 dB keeps a >= 3 dB margin (fail toward kept).
+const KEEP_MUTE_WIN_DB_B256: f64 = 22.0;
+/// Least share of the louder channel's classifier-bin power in the frame-mute range (300-1000
+/// Hz) for a frame-mute verdict: frame leakage of narrowband 1.25-2 kHz content (where a far
+/// ear can be 17-21 dB down) reached > 1 % and confirmed false mutes (r14 probe, 2 kHz: 24 of
+/// 864 KEMAR cases at B = 128); pink content holds ~27 %, white ~3 % (white then relies on
+/// the window).
+const KEEP_MUTE_FRAME_SHARE: f64 = 0.1;
+/// Frame-mute run (D-180 (a), `classify`): the frame-mute range ends at `KEEP_MUTE_HZ`
+/// (classifier bins 300-1000 Hz); the onset block needs `KEEP_MUTE_DB` there, every
+/// following block `KEEP_MUTE_CONT_DB`, and the run must span `KEEP_MUTE_SPAN_MS` (onset
+/// block included, >= 2 blocks). KEMAR binaural onsets, every direction, 3 sub-block offsets,
+/// 3 sources, dry and reverberant: largest run minimum over the confirming span 10.5 / 9.0 /
+/// 9.6 dB at B = 64 / 128 / 256 (`probe_bin_run`; at B = 64 three blocks would reach 17.1).
+const KEEP_MUTE_HZ: f64 = 1000.0;
+const KEEP_MUTE_CONT_DB: f64 = 14.0;
+const KEEP_MUTE_SPAN_MS: f64 = 5.0;
+/// Time constant (ms) of the per-channel low-band level the onset jump is measured against.
+const KEEP_MUTE_LEVEL_MS: f64 = 10.0;
+/// Upmix v2 classifier slow raw mute (D-195, `SlowMute`): smoothly rising content (speech
+/// syllables, 30-50 ms attacks) never meets the D-180 onset tests, and a hard-panned voice with
+/// its own stereo reverb was kept (the reverb of a sustained harmonic is a coherent component
+/// with random phase: the steady statistics read it as non-real). The direct sound leads its
+/// reverb, so while a sound rises the quiet channel of a hard pan holds little. The
+/// `mute_window` low bands (800 Hz) are summed in chunks of `KEEP_SLOW_CHUNK_MS`; a chunk is
+/// RISING when the sum of it and the previous chunk (~5.3 ms, smooths a voice's pitch-period
+/// ripple) is >= `KEEP_SLOW_RISE_DB` over the pair `KEEP_SLOW_LAG` chunks earlier and not
+/// below the previous pair, and the chunk is no fast jump (`KEEP_MUTE_JUMP_DB` over the
+/// previous one: fast onsets and their decays stay with D-180). Rising chunks of one louder
+/// channel are accumulated (factor `KEEP_SLOW_LAMBDA` per rising chunk, otherwise a
+/// `KEEP_SLOW_TAU_MS` decay; reset when the louder channel changes). Verdict (a hard pan of
+/// that channel): >= `KEEP_SLOW_MIN_N` effective rising chunks, >= `KEEP_MUTE_RAW_DB` raw
+/// dominance, >= `KEEP_SLOW_LF_SHARE` of the louder channel's broadband energy in its low band,
+/// the spectral spread `KEEP_SLOW_SPREAD`, and the onset-weighted dominance of the louder low
+/// band over the other one minus its (capped) in-phase copy (`inphase_residual`) >=
+/// `KEEP_SLOW_DB`. Measured (KEMAR, all 710 directions, 2 synthetic voices, pink syllables,
+/// 1/3-octave noise 450-1120 Hz, each dry and with a diffuse reverb at DRR +6 / 0 dB): largest
+/// binaural onset-weighted dominance 13.0 dB (550 Hz narrowband, zenith, DRR 0: a reverb notch in
+/// one channel), voices <= 12.6 dB: >= 4 dB margin (`probe_kemar_slow_margin`). A far ear is
+/// never that far down below 1 kHz on average over a spread spectrum, and a smooth rise has no
+/// ITD race. Rate independent (ms). ~25 flops per sample pair (one more biquad per channel).
+const KEEP_SLOW_CHUNK_MS: f64 = 2.667;
+const KEEP_SLOW_LAG: usize = 8;
+/// Chunk ring of `SlowMute` (two-chunk sums back to `KEEP_SLOW_LAG` + 1).
+const SLOW_RING: usize = KEEP_SLOW_LAG + 2;
+const KEEP_SLOW_RISE_DB: f64 = 6.0;
+/// 0.8 / 3 chunks (first build): reverberant narrowband binaural content reached 16.7 dB (few
+/// degrees of freedom); 0.9 / 4 with the spread test: 13.0 dB.
+const KEEP_SLOW_LAMBDA: f64 = 0.9;
+const KEEP_SLOW_TAU_MS: f64 = 500.0;
+const KEEP_SLOW_MIN_N: f64 = 4.0;
+/// 16 dB had a 3.0 dB margin; 17 dB costs little (hard-pan + reverb set mean kept 0.055 /
+/// 0.060 / 0.049 -> 0.059 / 0.064 / 0.053 at B = 64 / 128 / 256).
+const KEEP_SLOW_DB: f64 = 17.0;
+const KEEP_SLOW_LF_SHARE: f64 = 0.1;
+/// Spectral spread of a slow-mute verdict: the louder channel's accumulated low band must hold
+/// at least this share both below and above a 2nd-order `KEEP_SLOW_SPLIT_HZ` low-pass of it
+/// (only spread content qualifies: a narrowband source excludes itself). Without it,
+/// 1/3-octave binaural noise at 850 Hz (rear, low elevations: a narrow deep far-ear minimum)
+/// reached 16.7 dB and fired; with 0.1, 680-700 Hz still reached 15.1 dB.
+const KEEP_SLOW_SPREAD: f64 = 0.2;
+const KEEP_SLOW_SPLIT_HZ: f64 = 400.0;
+/// A band follows a slow-mute verdict while its smoothed power is louder in the verdict's
+/// channel by at least this (dB).
+const KEEP_SLOW_BAND_DB: f64 = 3.0;
 /// Upmix v2 classifier: consecutive blocks whose raw frame is real-positive (non-real share
 /// <= `KEEP_FRESH_PAN_Q`) after which a band relocates whatever its smoothed history says
 /// (D-081: a continuing pan after a louder kept event).
 const KEEP_REAL_RUN: u32 = 3;
 /// Upmix v2: full-swing time (ms) of the keep weight outside onsets (slew limit, finding 4).
-/// 30 ms: <= 0.18 per block up to B = 256 at 48 kHz (no step > 0.2 outside onsets).
+/// 30 ms: <= 0.18 per block up to B = 256 at 48 kHz (no step > 0.2 outside onsets). A
+/// per-block step of 0.18 at every B (6 blocks per swing) was tried for Stage 1.3 (D-183):
+/// partial cells of binaural shots + reverb 5.9 / 6.5 % -> 1.4 / 3.0 % at B = 64 / 128, but at
+/// B = 64 the slew is what smooths noisy per-block band evidence: lateral binaural steps
+/// over a bed kept 0.92 -> 0.82, hard-pan steps 8 flips; rejected.
 const KEEP_SLEW_MS: f64 = 30.0;
 /// Upmix v2 classifier: a band below this share of the loudest band's power (-40 dB)
 /// holds its keep weight (nothing audible to decide; its statistics are leakage).
@@ -192,6 +304,15 @@ pub struct UpmixParams {
     pub direct_exponent: f64,
     /// Azimuth a hard-panned source is placed at, degrees (0 < width <= 90). Default 90.
     pub width_deg: f64,
+    /// Pan image law, centre slope `c` in (0, 1] (D-240, [`pan_image`]): a pan position `t`
+    /// (-1 hard right .. +1 hard left, linear in the constant-power pan angle) is rendered at
+    /// azimuth `width_deg · t·(c + (1 - c)·t²)`. Default 0.5: near the centre the azimuth is
+    /// half the pre-D-240 one (3.3 instead of 6.6 deg per dB of level difference; the
+    /// stereophonic law of sines of a ±90° pair), so the rendered interaural cues of a mild pan
+    /// are about what its level difference implies; hard pans are unchanged. 1.0 = the
+    /// pre-D-240 law (azimuth linear in the pan angle), bit-identical. Estimator, classifier,
+    /// level calibration method and cost are the same for every value.
+    pub pan_center: f64,
     /// Spacing of the fixed direct-source grid across [-width, +width]. Default 5
     /// (the native MIT KEMAR horizontal resolution).
     pub grid_step_deg: f64,
@@ -244,19 +365,36 @@ pub struct UpmixParams {
     /// content of its own takes over (a band with it decides itself, so a pan in one band
     /// is never lifted by a binaural source in another). Default 1.
     pub keep_coupling: f64,
-    /// Synthesis of the adaptive upmix (D-140). `Bin` (default): per-bin gains on the
-    /// overlap-save frame spectrum (the shipped path, bit-identical). `Bank` (opt-in): causal
-    /// time-domain band bank with per-sample crossfaded gains: no block-edge crackle, but
-    /// ~1.85x CPU on dense content and worse location on mixtures (class 5), see D-140.
+    /// Synthesis of the adaptive upmix (D-140, D-200). `Xfade` (default): the per-bin gains on
+    /// consistent frames, crossfaded over each block (+ `junction_match`): in-band block-edge
+    /// crackle mostly gone, location as `Bin`, 1.2-1.3x upmix CPU on dense content. `Bin`: per-bin
+    /// gains on the overlap-save frame spectrum (the pre-D-200 default, bit-identical; crackles).
+    /// `Bank` (opt-in): causal time-domain band bank with per-sample crossfaded gains: no
+    /// block-edge crackle, but ~1.85x CPU on dense content and worse location on mixtures
+    /// (class 5), see D-140.
     pub synth: UpmixSynth,
+    /// Auto mode: slow raw mute (D-195, OPT-IN, default false): hard-panned smoothly rising
+    /// content such as a voice with its own reverb is relocated. Off by default because a
+    /// binaural sound on the voice's side during the verdict is relocated with it (Opus review
+    /// r1, D-198: fails D-028). false = the Stage 1.3 classifier exactly.
+    pub keep_slow_mute: bool,
+    /// Junction match of the HRTF stage's output blocks before the DF EQ (D-202,
+    /// `conv::SharedFir2::set_junction_match`): splices each block onto the previous one by
+    /// the measured inter-block mismatch (3-sample fade, zero-DC lobe). `xfade` synthesis
+    /// only (`bin` stays the shipped path; `bank` frames are consistent). Default true.
+    pub junction_match: bool,
 }
 
 /// Upmix synthesis, see [`UpmixParams::synth`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum UpmixSynth {
-    #[default]
     Bin,
     Bank,
+    /// Per-bin gains on consistent frames (D-200): the per-bin law of `Bin`, applied to the
+    /// zero-padded halves of each frame so every block's gains crossfade (raised cosine)
+    /// from the previous block's; neighbouring overlap-save frames agree.
+    #[default]
+    Xfade,
 }
 
 impl UpmixSynth {
@@ -264,6 +402,7 @@ impl UpmixSynth {
         match s {
             "bin" => Some(UpmixSynth::Bin),
             "bank" => Some(UpmixSynth::Bank),
+            "xfade" => Some(UpmixSynth::Xfade),
             _ => None,
         }
     }
@@ -271,6 +410,7 @@ impl UpmixSynth {
         match self {
             UpmixSynth::Bin => "bin",
             UpmixSynth::Bank => "bank",
+            UpmixSynth::Xfade => "xfade",
         }
     }
 }
@@ -310,6 +450,7 @@ impl Default for UpmixParams {
             band_coupling: 0.5,
             direct_exponent: 0.5,
             width_deg: 90.0,
+            pan_center: 0.5,
             grid_step_deg: 5.0,
             ambient_azimuth_deg: 110.0,
             ambient_gain: 1.0,
@@ -323,7 +464,9 @@ impl Default for UpmixParams {
             keep_purity_hi: 0.45,
             keep_hysteresis: 0.2,
             keep_coupling: 1.0,
-            synth: UpmixSynth::Bin,
+            synth: UpmixSynth::Xfade,
+            keep_slow_mute: false,
+            junction_match: true,
         }
     }
 }
@@ -335,37 +478,74 @@ fn wilson_hilferty(x: f64, d: f64) -> f64 {
     (x.max(0.0).cbrt() - (1.0 - v)) / v.sqrt()
 }
 
-/// Per-range statistics of one block for the one-channel onset test (D-080): raw power
-/// (L, R) and Re of the cross-spectrum, smoothed power (L, R) before this block, raw power
-/// (L, R) of the previous block, sum (Im C)²,
-/// and sum / sum² of P_L,raw · P_R,hist and of P_R,raw · P_L,hist (the noise model).
+/// Per-range statistics of one block for the one-channel onset test (D-080, D-180, D-181),
+/// all over the classifier bins (`kmag` > 0): raw power (L, R) and Re of the cross-spectrum,
+/// smoothed power (L, R) before this block, raw power (L, R) of the previous block, raw power
+/// (L, R), raw power (L, R) and sum Re C of the frame-mute range (broadband range: bins <
+/// `KEEP_MUTE_HZ`; a band: itself), sum (Im C)², and sum / sum² of P_L,raw · P_R,hist and of P_R,raw · P_L,hist (the noise model).
 #[derive(Clone, Copy, Default)]
 struct OneStats {
     raw: [f64; 3],
     hist: [f64; 2],
     last: [f64; 2],
+    lf: [f64; 2],
+    lfc: f64,
     im2: f64,
     e: [f64; 2],
     e2: [f64; 2],
 }
 
-/// One-channel onset test (D-080): the louder channel rises >= `KEEP_ONSET_DB` over its
-/// history and dominates by >= `KEEP_ONE_DOM_DB`; the quieter one holds older content (did
-/// not fall by more than `KEEP_ONE_FALL_DB` in this block nor the previous one, i.e. is no
-/// decaying tail, and is not empty), and the frame's non-real
-/// cross-spectrum is no more than that older content explains: with new content in the
-/// louder channel only, Im C = Im(S·W_old*) has E sum (Im C)² = ½ sum P_S P_W,hist
-/// (chi-square, m = (sum)²/sum² effective bins; `KEEP_ONE_Z` standard deviations). New
-/// coherent content in the quieter channel passes only if it is real-positive (a pan); a
-/// binaural far ear adds a non-real part far above that; Re C must not be significantly
-/// negative (std of sum Re C under the same model: sqrt(noise); 2 `KEEP_ONE_Z`, the tails
-/// of few effective bins are heavy: measured -3.4 on a bed). Returns (test, rise of the louder
-/// channel, rise of the quieter one (dB), sum (Im C)² over its noise model).
-fn one_channel(o: &OneStats) -> (bool, f64, f64, f64) {
+/// Result of [`one_channel`] for one range and block.
+#[derive(Clone, Copy, Default)]
+struct OneTest {
+    /// D-080 / D-181 test passed.
+    one: bool,
+    /// ... with the older content taken from the previous block (a decaying tail, D-181).
+    tail: bool,
+    /// The louder channel rises >= `KEEP_ONSET_DB` over its history and dominates by >=
+    /// `KEEP_ONE_DOM_DB` (precondition of both tests).
+    onset: bool,
+    /// Louder channel (0 = L).
+    s: usize,
+    /// Dominance (dB) of the louder channel in the frame-mute range (0 if that range holds
+    /// < -30 dB of its power), D-180.
+    mute_db: f64,
+    /// Rise of the louder / quieter channel over its history (dB), sum (Im C)² over its
+    /// noise model (diagnostics).
+    rs: f64,
+    rw: f64,
+    x: f64,
+}
+
+/// One-channel onset tests (D-080, D-180, D-181).
+/// * `one` (D-080, D-181): the louder channel rises >= `KEEP_ONSET_DB` over its history and
+///   dominates by >= `KEEP_ONE_DOM_DB`; the quieter one holds older content (not empty, not
+///   more than `KEEP_ONE_FALL_DB` under that content's level, taken as its smoothed history,
+///   or its previous block when that fell more than `KEEP_ONE_FALL_DB` below it, so a
+///   decaying reverb tail counts as older content), and the frame's non-real cross-spectrum is no more than that older content
+///   explains: with new content in the louder channel only, Im C = Im(S·W_old*) has
+///   E sum (Im C)² = ½ sum P_S P_W,old (chi-square, m = (sum)²/sum² effective bins;
+///   `KEEP_ONE_Z` standard deviations; P_W,old = the per-bin history scaled to that level).
+///   New coherent content in the quieter channel passes only if it is real-positive (a pan); a
+///   binaural far ear adds a non-real part far above that; Re C must not be significantly
+///   negative (std of sum Re C under the same model: sqrt(noise); 2 `KEEP_ONE_Z`, the tails of
+///   few effective bins are heavy: measured -3.4 on a bed).
+fn one_channel(o: &OneStats) -> OneTest {
     let db = |a: f64, b: f64| 10.0 * (a.max(1e-30) / b.max(1e-30)).log10();
     let (s, w) = if o.raw[0] >= o.raw[1] { (0, 1) } else { (1, 0) };
     let (rs, rw) = (db(o.raw[s], o.hist[s]), db(o.raw[w], o.hist[w]));
-    let noise = 0.5 * o.e[s];
+    // Older content level: the smoothed history, or the previous block when that fell more
+    // than KEEP_ONE_FALL_DB below it (a decaying tail, which D-080 rejected; a stationary
+    // bed fluctuates per block by several dB in narrow bands, where the history stays).
+    let fall = 10f64.powf(-KEEP_ONE_FALL_DB / 10.0);
+    let tail = o.last[w] < fall * o.hist[w];
+    let old = if tail { o.last[w] } else { o.hist[w] };
+    let scale = if o.hist[w] > 0.0 {
+        old / o.hist[w]
+    } else {
+        0.0
+    };
+    let noise = 0.5 * o.e[s] * scale;
     let m = if o.e2[s] > 0.0 {
         o.e[s] * o.e[s] / o.e2[s]
     } else {
@@ -376,15 +556,211 @@ fn one_channel(o: &OneStats) -> (bool, f64, f64, f64) {
     } else {
         f64::INFINITY
     };
-    let t = rs >= KEEP_ONSET_DB
-        && db(o.raw[s], o.raw[w]) >= KEEP_ONE_DOM_DB
-        && rw >= -KEEP_ONE_FALL_DB
-        && db(o.last[w], o.hist[w]) >= -KEEP_ONE_FALL_DB
-        && o.hist[w] >= 1e-9 * o.raw[s]
+    let dom = db(o.raw[s], o.raw[w]);
+    let onset = rs >= KEEP_ONSET_DB && dom >= KEEP_ONE_DOM_DB && rs.is_finite() && rw.is_finite();
+    let one = onset
+        && db(o.raw[w], old) >= -KEEP_ONE_FALL_DB
+        && old >= 1e-9 * o.raw[s]
         && o.raw[2] >= -2.0 * KEEP_ONE_Z * noise.sqrt()
         && m >= 1.0
         && x <= 1.0 + KEEP_ONE_Z * (2.0 / m).sqrt();
-    (t && rs.is_finite() && rw.is_finite(), rs, rw, x)
+    // The quieter channel minus its in-phase (amplitude-panned) copy of the louder one: a
+    // pan's own weak share (e.g. -21 dB for a linear pan at 75 deg) is not "content".
+    let mute_db = if o.lf[s] >= KEEP_MUTE_FRAME_SHARE * o.raw[s]
+        && db(o.lf[s], o.lf[w]) >= KEEP_MUTE_RAW_DB
+    {
+        db(o.lf[s], inphase_residual(o.lf[s], o.lf[w], o.lfc))
+    } else {
+        0.0
+    };
+    OneTest {
+        one,
+        tail,
+        onset,
+        s,
+        mute_db: if mute_db.is_finite() { mute_db } else { 0.0 },
+        rs,
+        rw,
+        x,
+    }
+}
+
+/// Energy of `w - g s` with the in-phase gain g = clamp(c / es, 0, g_max) (c = <s, w>): the
+/// weaker signal minus its real-positive (amplitude-panned) copy of the stronger one (D-180).
+/// g_max = -15 dB: only a small pan share (a linear pan at 75 deg leaves -21 dB) is removed;
+/// a binaural far ear's in-phase low-band part (~-10 dB) is not (D-186: uncapped, it raised a
+/// KEMAR binaural window to 16.5 dB with the 600 Hz band).
+#[inline]
+fn inphase_residual(es: f64, ew: f64, c: f64) -> f64 {
+    const G_MAX: f64 = 0.177_827_941; // 10^(-15/20)
+    let r = if es > 0.0 && c > 0.0 {
+        let g = (c / es).min(G_MAX);
+        ew - 2.0 * g * c + g * g * es
+    } else {
+        ew
+    };
+    r.max(1e-12 * ew).max(1e-30)
+}
+
+/// Slow raw mute (D-195, see `KEEP_SLOW_DB`): onset-weighted low-band statistics of rising
+/// chunks, fed per `KEEP_MUTE_SUB` sub-window by `Upmixer::mute_window`. No allocation.
+#[derive(Clone, Copy)]
+struct SlowMute {
+    /// Sub-windows per chunk, sub-windows in the current chunk.
+    chunk: u32,
+    n: u32,
+    /// Current chunk: low-band energy L, R, low-band cross L·R, broadband energy L, R.
+    cur: [f64; 5],
+    /// Low-band energy (L + R) of the last `SLOW_RING` chunks (ring), next slot.
+    ring: [f64; SLOW_RING],
+    pos: usize,
+    /// Accumulated over rising chunks of louder channel `s`: louder / other low band, cross,
+    /// louder broadband, effective count.
+    acc: [f64; 5],
+    s: usize,
+    /// Per-chunk decay outside rising chunks (`KEEP_SLOW_TAU_MS`).
+    dec: f64,
+    /// Verdict (hard pan of channel `s`), its dominance (dB, diagnostics).
+    mute: bool,
+    db: f64,
+    /// `KEEP_SLOW_SPLIT_HZ` low-pass of the low band (biquad [b0, b1, b2, a1, a2], DF2T state
+    /// per channel), its energy in the current chunk (L, R) and accumulated (louder channel).
+    lp: [f64; 5],
+    z: [[f64; 2]; 2],
+    cur_lo: [f64; 2],
+    acc_lo: f64,
+    /// Linear `KEEP_SLOW_RISE_DB`, `KEEP_MUTE_JUMP_DB`, `KEEP_SLOW_BAND_DB`; chunk length
+    /// (samples).
+    rise: f64,
+    jump: f64,
+    band: f64,
+    len: f64,
+}
+
+impl SlowMute {
+    fn new(sample_rate: f64) -> Self {
+        let chunk = ((KEEP_SLOW_CHUNK_MS * 1e-3 * sample_rate / KEEP_MUTE_SUB as f64).round()
+            as u32)
+            .max(1);
+        let len = (chunk as usize * KEEP_MUTE_SUB) as f64;
+        SlowMute {
+            chunk,
+            n: 0,
+            cur: [0.0; 5],
+            ring: [0.0; SLOW_RING],
+            pos: 0,
+            acc: [0.0; 5],
+            s: 0,
+            dec: (-len / (KEEP_SLOW_TAU_MS * 1e-3 * sample_rate)).exp(),
+            mute: false,
+            db: 0.0,
+            lp: {
+                let w0 = 2.0 * std::f64::consts::PI * KEEP_SLOW_SPLIT_HZ / sample_rate;
+                let (c, al) = (w0.cos(), w0.sin() / (2.0 * std::f64::consts::FRAC_1_SQRT_2));
+                let a0 = 1.0 + al;
+                let b0 = 0.5 * (1.0 - c) / a0;
+                [b0, 2.0 * b0, b0, -2.0 * c / a0, (1.0 - al) / a0]
+            },
+            z: [[0.0; 2]; 2],
+            cur_lo: [0.0; 2],
+            acc_lo: 0.0,
+            rise: 10f64.powf(KEEP_SLOW_RISE_DB / 10.0),
+            jump: 10f64.powf(KEEP_MUTE_JUMP_DB / 10.0),
+            band: 10f64.powf(KEEP_SLOW_BAND_DB / 10.0),
+            len,
+        }
+    }
+
+    /// One low-band sample of channel `ch` through the split low-pass (energy accumulated).
+    #[inline]
+    fn split(&mut self, ch: usize, v: f64) {
+        let (c, z) = (&self.lp, &mut self.z[ch]);
+        let o = c[0] * v + z[0];
+        z[0] = c[1] * v - c[3] * o + z[1];
+        z[1] = c[2] * v - c[4] * o;
+        self.cur_lo[ch] += o * o;
+    }
+
+    fn reset(&mut self) {
+        (self.n, self.cur, self.ring, self.pos) = (0, [0.0; 5], [0.0; SLOW_RING], 0);
+        (self.acc, self.s, self.mute, self.db) = ([0.0; 5], 0, false, 0.0);
+        (self.z, self.cur_lo, self.acc_lo) = ([[0.0; 2]; 2], [0.0; 2], 0.0);
+    }
+
+    /// One sub-window: low-band energies `e`, low-band cross `x`, broadband energies `eb`.
+    fn push(&mut self, e: [f64; 2], x: f64, eb: [f64; 2]) {
+        for (c, v) in self.cur.iter_mut().zip([e[0], e[1], x, eb[0], eb[1]]) {
+            *c += v;
+        }
+        self.n += 1;
+        if self.n < self.chunk {
+            return;
+        }
+        let c = std::mem::replace(&mut self.cur, [0.0; 5]);
+        let lo = std::mem::replace(&mut self.cur_lo, [0.0; 2]);
+        self.n = 0;
+        for z in self.z.iter_mut() {
+            if !(z[0].is_finite() && z[1].is_finite()) || z[0].abs() + z[1].abs() < 1e-30 {
+                *z = [0.0; 2];
+            }
+        }
+        let now = c[0] + c[1];
+        let back = |k: usize| self.ring[(self.pos + SLOW_RING - k) % SLOW_RING];
+        let (e1, e2) = (back(1), back(2));
+        let old = back(KEEP_SLOW_LAG) + back(KEEP_SLOW_LAG + 1);
+        self.ring[self.pos] = if now.is_finite() { now } else { 0.0 };
+        self.pos = (self.pos + 1) % SLOW_RING;
+        let (rise, jump) = (self.rise, self.jump);
+        // Rising, on sums of two chunks (~5.3 ms: smooths the pitch-period ripple of a voice's
+        // low band): >= KEEP_SLOW_RISE_DB over the pair KEEP_SLOW_LAG chunks earlier, not
+        // falling since the previous pair, and the chunk no >= KEEP_MUTE_JUMP_DB jump over the
+        // previous one. Any sound that rises (or starts and is sustained) contributes its first
+        // ~20 ms after the jump chunk, a gunshot or footstep only the chunk after its onset (its
+        // decay falls). What keeps binaural content out is not this filter but the verdict's
+        // tests (dominance >= KEEP_SLOW_DB with KEEP_SLOW_MIN_N chunks, spread, shares; see
+        // KEEP_SLOW_DB for the KEMAR margins) and the quiet-channel void (`classify`).
+        if now.is_finite()
+            && now > 1e-20 * self.len
+            && now + e1 >= rise * old
+            && now >= e2
+            && now < jump * e1
+        {
+            let s = usize::from(c[1] > c[0]);
+            if s != self.s {
+                (self.acc, self.acc_lo, self.s) = ([0.0; 5], 0.0, s);
+            }
+            for (a, v) in self
+                .acc
+                .iter_mut()
+                .zip([c[s], c[1 - s], c[2], c[3 + s], 1.0])
+            {
+                *a = KEEP_SLOW_LAMBDA * *a + v;
+            }
+            self.acc_lo = KEEP_SLOW_LAMBDA * self.acc_lo + lo[s];
+        } else {
+            self.acc.iter_mut().for_each(|a| *a *= self.dec);
+            self.acc_lo *= self.dec;
+        }
+        if !(self.acc.iter().all(|a| a.is_finite()) && self.acc_lo.is_finite())
+            || self.acc[4] < 1e-6
+        {
+            (self.acc, self.acc_lo) = ([0.0; 5], 0.0);
+        }
+        let [es, ew, x, eb, n] = self.acc;
+        let db = |a: f64, b: f64| 10.0 * (a.max(1e-30) / b.max(1e-30)).log10();
+        let ok = n >= KEEP_SLOW_MIN_N
+            && es > 0.0
+            && es >= KEEP_SLOW_LF_SHARE * eb
+            && self.acc_lo >= KEEP_SLOW_SPREAD * es
+            && es - self.acc_lo >= KEEP_SLOW_SPREAD * es
+            && db(es, ew) >= KEEP_MUTE_RAW_DB;
+        self.db = if ok {
+            db(es, inphase_residual(es, ew, x))
+        } else {
+            0.0
+        };
+        self.mute = ok && self.db >= KEEP_SLOW_DB;
+    }
 }
 
 /// Linear ramp 0 at `lo` .. 1 at `hi`, clamped.
@@ -569,6 +945,42 @@ fn band_edges(bins: usize, sample_rate: f64, num_bands: usize) -> Vec<usize> {
     edges
 }
 
+/// Pan image law (D-240): pan position `t` in [-1, 1] (`1 - 4φ/π`, + = left) -> image position
+/// in [-1, 1] (azimuth / width). Odd, strictly increasing for `c` in (0, 1] (slope
+/// `c + 3(1 - c)t²` >= c > 0), slope `c` at the centre, fixed points 0 and ±1, C-infinity (no
+/// kink: a moving pan stays smooth). `c = 1` returns `t` exactly (`t * (1 + 0·t²)`).
+/// Runs on the audio thread (two multiplies per band).
+#[inline]
+pub fn pan_image(t: f64, c: f64) -> f64 {
+    t * (c + (1.0 - c) * t * t)
+}
+
+/// Inverse of [`pan_image`] on [-1, 1] (setup only: the level reference of each grid source).
+/// Exact at 0, ±1 and for `c = 1`; elsewhere Newton from a bisection-safe start, to ~1e-15.
+pub fn pan_image_inv(y: f64, c: f64) -> f64 {
+    if c == 1.0 || y == 0.0 {
+        return y;
+    }
+    if y.abs() >= 1.0 {
+        return y.signum();
+    }
+    let a = y.abs();
+    // h is convex on [0, 1] with h(0) = 0, h(1) = 1: Newton from t = 1 decreases monotonically
+    // onto the root (no overshoot), so a fixed iteration count is safe.
+    let mut t = 1.0f64;
+    for _ in 0..60 {
+        let f = pan_image(t, c) - a;
+        let d = c + 3.0 * (1.0 - c) * t * t;
+        let n = t - f / d;
+        if (n - t).abs() <= 1e-16 {
+            t = n;
+            break;
+        }
+        t = n;
+    }
+    t.clamp(0.0, 1.0).copysign(y)
+}
+
 /// Solve one band from its (coupled, normalised: a + d = 1) covariance.
 fn solve_band(a: f64, d: f64, c: f64, p: &UpmixParams, step: f64) -> BandEstimate {
     let diff = a - d;
@@ -601,7 +1013,7 @@ fn solve_band(a: f64, d: f64, c: f64, p: &UpmixParams, step: f64) -> BandEstimat
     let anti = 1.0 + s2.min(0.0);
     let w = f.powf(p.direct_exponent) * anti;
     let phi = sin_p.atan2(cos_p); // [0, π/2]
-    let theta = p.width_deg * (1.0 - 4.0 * phi / std::f64::consts::PI);
+    let theta = p.width_deg * pan_image(1.0 - 4.0 * phi / std::f64::consts::PI, p.pan_center);
     let u = (theta + p.width_deg) / step;
     BandEstimate {
         g_l: gl as f32,
@@ -648,6 +1060,122 @@ impl SynState {
         self.keep_nz = (false, false);
         self.fresh = true;
     }
+}
+
+/// Per-bin coefficients of one block (`xfade` synthesis, D-200): the `build_feeds` law with
+/// the HRTF share of the keep split folded in. Direct part to grid sources `j`, `j + 1`:
+/// `g = [j·L, j·R, (j+1)·L, (j+1)·R]`; ambience matrix `m = [m_LL, m_LR (= m_RL), m_RR]`;
+/// kept share `k`.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+struct BinCoef {
+    j: u32,
+    g: [f32; 4],
+    m: [f32; 3],
+    k: f32,
+}
+
+/// State of the `xfade` synthesis (D-200), allocated only when selected. Each block's input
+/// x_n enters as its zero-padded spectrum `A_n = FFT([x_n, 0])` (2B); the analysis frame is
+/// `X_n = A_{n-1} + (-1)^k A_n` (= FFT([x_{n-1}, x_n])). The block is split by its crossfade
+/// ramp w (raised cosine from the previous block's gains to this block's, a jump at onsets):
+/// `V_n = FFT([w x_n, 0])`, `U_n = A_n - V_n`, both computed from `A_n` per bin (a cosine
+/// window is a two-neighbour spectral convolution: no extra FFT). Every feed frame is then
+/// `G_{n-2} U_{n-1} + G_{n-1} (V_{n-1} + (-1)^k U_n) + G_n (-1)^k V_n`, the spectrum of ONE
+/// signal per feed whose gains crossfade over each block: frame n's halves agree with frame
+/// n-1's and n+1's (no per-partition gain switch at the output block edge, D-140 mechanism 2).
+struct XfState {
+    /// Per channel: `A` of the previous block and of this block.
+    a_prev: [Spectrum; 2],
+    a_cur: [Spectrum; 2],
+    /// Per channel: ramp split (`U`, `V`) of the previous block and of this block.
+    u_prev: [Spectrum; 2],
+    v_prev: [Spectrum; 2],
+    u_cur: [Spectrum; 2],
+    v_cur: [Spectrum; 2],
+    /// Per-bin coefficients of the last three blocks (ring; `head` = this block).
+    coef: [Vec<BinCoef>; 3],
+    head: usize,
+    /// 2B input frame (second half always zero).
+    tmp: Vec<f32>,
+    /// Keep weights of the previous block (a classifier switch may jump the ramp).
+    wk_prev: Vec<f32>,
+    /// `e^{jπ/B}`: the raised-cosine ramp `0.5 - 0.5 cos(π (i + 1) / B)` in the 2B spectrum.
+    rot: (f32, f32),
+    /// Next block jumps to its coefficients (first block after construction/reset).
+    fresh: bool,
+}
+
+impl XfState {
+    fn new(bins: usize, nb: usize) -> Self {
+        let block = bins - 1;
+        let z = || [Spectrum::zeros(bins), Spectrum::zeros(bins)];
+        let th = std::f64::consts::PI / block as f64;
+        XfState {
+            a_prev: z(),
+            a_cur: z(),
+            u_prev: z(),
+            v_prev: z(),
+            u_cur: z(),
+            v_cur: z(),
+            coef: [
+                vec![BinCoef::default(); bins],
+                vec![BinCoef::default(); bins],
+                vec![BinCoef::default(); bins],
+            ],
+            head: 0,
+            tmp: vec![0.0; 2 * block],
+            wk_prev: vec![0.0; nb],
+            rot: (th.cos() as f32, th.sin() as f32),
+            fresh: true,
+        }
+    }
+    fn reset(&mut self) {
+        for x in [
+            &mut self.a_prev,
+            &mut self.a_cur,
+            &mut self.u_prev,
+            &mut self.v_prev,
+            &mut self.u_cur,
+            &mut self.v_cur,
+        ] {
+            x.iter_mut().for_each(Spectrum::clear);
+        }
+        self.coef
+            .iter_mut()
+            .for_each(|c| c.fill(BinCoef::default()));
+        self.wk_prev.fill(0.0);
+        self.fresh = true;
+    }
+}
+
+/// `U = (1 - s)(A - C)`, `V = A - U` for one channel, `C = FFT([c x, 0])` with the raised
+/// cosine `c(i) = 0.5 - 0.5 cos(π (i + 1) / B)`: `C[k] = A[k]/2 - (e^{jπ/B} A[k-1] +
+/// e^{-jπ/B} A[k+1]) / 4` (A real-signal spectrum: `A[-1] = conj A[1]`, `A[B+1] = conj
+/// A[B-1]`). The ramp is `w = s + (1 - s) c`: 0 just before the block, 1 at its last sample.
+fn ramp_split(a: &Spectrum, u: &mut Spectrum, v: &mut Spectrum, rot: (f32, f32), s: f32) {
+    let n = a.bins();
+    let (cr, ci) = rot;
+    let os = 1.0 - s;
+    let (ar, ai) = (&a.re[..n], &a.im[..n]);
+    let (ur, ui) = (&mut u.re[..n], &mut u.im[..n]);
+    let (vr, vi) = (&mut v.re[..n], &mut v.im[..n]);
+    let mut put = |k: usize, (pr, pi): (f32, f32), (qr, qi): (f32, f32)| {
+        // rot·A[k-1] + conj(rot)·A[k+1]
+        let sr = cr * (pr + qr) - ci * (pi - qi);
+        let si = cr * (pi + qi) + ci * (pr - qr);
+        let (xr, xi) = (ar[k], ai[k]);
+        let (cre, cim) = (0.5 * xr - 0.25 * sr, 0.5 * xi - 0.25 * si);
+        let (u0, u1) = (os * (xr - cre), os * (xi - cim));
+        ur[k] = u0;
+        ui[k] = u1;
+        vr[k] = xr - u0;
+        vi[k] = xi - u1;
+    };
+    put(0, (ar[1], -ai[1]), (ar[1], ai[1]));
+    for k in 1..n - 1 {
+        put(k, (ar[k - 1], ai[k - 1]), (ar[k + 1], ai[k + 1]));
+    }
+    put(n - 1, (ar[n - 2], ai[n - 2]), (ar[n - 2], -ai[n - 2]));
 }
 
 pub struct Upmixer {
@@ -727,8 +1255,60 @@ pub struct Upmixer {
     klast: Vec<[f64; 2]>,
     /// Per band + broadband: onset share measured in the previous block.
     kfr_last: Vec<f64>,
-    /// The previous block was an (unconfirmed) broadband one-channel onset (D-080).
-    kone_last: bool,
+    /// Per band + broadband: raw power (L, R) of the previous block over the classifier
+    /// bins (`kmag` > 0), for the one-channel test (D-181).
+    klastn: Vec<[f64; 2]>,
+    /// Raw-mute window (D-180, `mute_window`): low-pass biquad states [channel][stage]
+    /// (DF2T), coefficients [b0, b1, b2, a1, a2] per stage, per-channel low-band level per
+    /// sub-window, window length (sub-windows), window state (sub-windows collected, 0 =
+    /// idle; louder channel; low-band energy of both channels; broadband energy of the louder),
+    /// and the outcome for the classifier: pending (a window is open) / mute run active, its
+    /// louder channel.
+    tm_z: [[[f64; 2]; KEEP_MUTE_LP_Q.len()]; 2],
+    tm_c: [[f64; 5]; KEEP_MUTE_LP_Q.len()],
+    tm_lev: [f64; 2],
+    tm_ring: [[f64; 5]; KEEP_MUTE_DET],
+    tm_x: f64,
+    tm_ref: [f64; 2],
+    tm_a: f64,
+    tm_win: u32,
+    tm_n: u32,
+    tm_s: usize,
+    tm_e: [f64; 2],
+    tm_eb: f64,
+    tm_pend: bool,
+    tm_mute: bool,
+    /// Window gate (dB) for this block size (`KEEP_MUTE_WIN_DB` / `_B256`).
+    tm_gate: f64,
+    tm_ms: usize,
+    /// First bin at or above `KEEP_MUTE_HZ` (end of the frame-mute range, D-180).
+    kbin_mute: usize,
+    /// Frame-mute run (D-180): consecutive qualifying blocks (0 = none), its louder channel,
+    /// and the run length that confirms it.
+    kmute_n: u32,
+    kmute_s: usize,
+    /// Per band: no fresh two-channel onset since the current raw-mute candidate started (the
+    /// verdict may cover it, D-187).
+    kmute_band: Vec<bool>,
+    /// The previous block had a broadband fresh onset; blocks since the current broadband
+    /// onset began (its own onset blocks are 0 and 1).
+    ktm_prev: bool,
+    kcand_age: u32,
+    /// A raw mute was confirmed or pending in the previous block.
+    kmute_act: bool,
+    kmute_need: u32,
+    /// Dominance (dB) of a window closed in the last block, else 0 (diagnostics).
+    tm_db: f64,
+    /// Raw (pre-removal) low-band dominance of that window (diagnostics).
+    tm_raw: f64,
+    /// Slow raw mute (D-195): onset-weighted low-band statistics of rising chunks.
+    slow: SlowMute,
+    /// Per band: follows the slow-mute verdict this block (scratch).
+    kslow: Vec<bool>,
+    /// Broadband one-channel run (D-080): consecutive blocks passing the test since an onset
+    /// (0 = none), and whether it relied on a decaying tail (D-181).
+    kone_n: u32,
+    kone_tail: bool,
     /// Per band + broadband: this block is an onset whose fresh frame is real-positive
     /// (provably panned) (scratch).
     kfpan: Vec<bool>,
@@ -740,12 +1320,19 @@ pub struct Upmixer {
     /// Per band: keep target decided in a held block (D-080), applied next block unless
     /// the onset is confirmed; < 0 = none.
     kpend: Vec<f64>,
+    /// Per band: onset share at the start of the current hold (released holds switch at it).
+    kpend_fr: Vec<f64>,
     /// Max per-block change of the keep weight (slew limit, `KEEP_SLEW_MS`).
     kslew: f64,
     /// First bin used by the classifier statistics (>= KEEP_LO_HZ).
     kbin_lo: usize,
     /// `bank` synthesis state (D-140); `None` = per-bin synthesis.
     syn: Option<SynState>,
+    /// `xfade` synthesis state (D-200); `None` = another synthesis.
+    xf: Option<XfState>,
+    /// Per band + broadband: classifier diagnostics of the last block, see
+    /// [`Upmixer::classifier_diag`].
+    kdiag: Vec<[f32; 12]>,
     fault: bool,
 }
 
@@ -767,6 +1354,9 @@ impl Upmixer {
         }
         if !(p.width_deg > 0.0 && p.width_deg <= 90.0) {
             return Err(bad("width_deg must be in (0, 90]"));
+        }
+        if !(p.pan_center > 0.0 && p.pan_center <= 1.0) {
+            return Err(bad("pan_center must be in (0, 1]"));
         }
         if !(p.grid_step_deg > 0.0 && p.grid_step_deg <= p.width_deg) {
             return Err(bad("grid_step_deg must be in (0, width_deg]"));
@@ -838,8 +1428,10 @@ impl Upmixer {
             let m = set.nearest(az, 0.0);
             grid_az.push(crate::layout::wrap_deg(set.positions()[m].azimuth_deg));
             // Coherent reference: a source panned to this grid azimuth has, on plain
-            // playback, ear amplitudes (cos φ, sin φ) with φ from the inverted pan law.
-            let phi = std::f64::consts::FRAC_PI_4 * (1.0 - az / p.width_deg);
+            // playback, ear amplitudes (cos φ, sin φ) with φ from the inverted pan law (the
+            // pan position whose image is this azimuth, D-240).
+            let phi =
+                std::f64::consts::FRAC_PI_4 * (1.0 - pan_image_inv(az / p.width_deg, p.pan_center));
             let gain = model.gain(m, [phi.cos(), phi.sin()])?;
             grid_filters.push(FilterPair::new(block, [set.ir(m, 0), set.ir(m, 1)], gain)?);
             grid_src.push((m, gain));
@@ -952,8 +1544,11 @@ impl Upmixer {
         } else {
             None
         };
+        let xf = (p.synth == UpmixSynth::Xfade && p.mode != UpmixMode::Passthrough)
+            .then(|| XfState::new(bins, nb));
         Ok(Upmixer {
             syn,
+            xf,
             params: p,
             frames: [vec![0.0; 2 * block], vec![0.0; 2 * block]],
             x: [Spectrum::zeros(bins), Spectrum::zeros(bins)],
@@ -998,12 +1593,58 @@ impl Upmixer {
             kfresh: vec![0.0; nb + 1],
             klast: vec![[0.0; 2]; nb + 1],
             kfr_last: vec![0.0; nb + 1],
-            kone_last: false,
+            klastn: vec![[0.0; 2]; nb + 1],
+            tm_z: [[[0.0; 2]; KEEP_MUTE_LP_Q.len()]; 2],
+            tm_c: KEEP_MUTE_LP_Q.map(|q| {
+                let w0 = 2.0 * std::f64::consts::PI * KEEP_MUTE_LP_HZ / sample_rate;
+                let (c, al) = (w0.cos(), w0.sin() / (2.0 * q));
+                let a0 = 1.0 + al;
+                let b0 = 0.5 * (1.0 - c) / a0;
+                [b0, 2.0 * b0, b0, -2.0 * c / a0, (1.0 - al) / a0]
+            }),
+            tm_lev: [0.0; 2],
+            tm_ring: [[0.0; 5]; KEEP_MUTE_DET],
+            tm_x: 0.0,
+            tm_ref: [0.0; 2],
+            tm_a: (-(KEEP_MUTE_SUB.min(block) as f64) / (KEEP_MUTE_LEVEL_MS * 1e-3 * sample_rate))
+                .exp(),
+            tm_win: ((KEEP_MUTE_WIN_MS * 1e-3 * sample_rate / KEEP_MUTE_SUB.min(block) as f64)
+                .round() as u32)
+                .max(1),
+            tm_n: 0,
+            tm_s: 0,
+            tm_e: [0.0; 2],
+            tm_eb: 0.0,
+            tm_pend: false,
+            tm_mute: false,
+            tm_gate: if block >= 256 {
+                KEEP_MUTE_WIN_DB_B256
+            } else {
+                KEEP_MUTE_WIN_DB
+            },
+            tm_ms: 0,
+            kbin_mute: (KEEP_MUTE_HZ * 2.0 * block as f64 / sample_rate).ceil() as usize,
+            kmute_n: 0,
+            kmute_s: 0,
+            kmute_band: vec![false; nb],
+            ktm_prev: false,
+            kcand_age: 0,
+            kmute_act: false,
+            kmute_need: ((KEEP_MUTE_SPAN_MS * 1e-3 * sample_rate / block as f64).ceil() as u32)
+                .max(2),
+            tm_db: 0.0,
+            tm_raw: 0.0,
+            slow: SlowMute::new(sample_rate),
+            kslow: vec![false; nb],
+            kone_n: 0,
+            kone_tail: false,
             kfpan: vec![false; nb + 1],
             kfhold: vec![false; nb + 1],
             kreal: vec![0; nb + 1],
             kpend: vec![-1.0; nb],
+            kpend_fr: vec![0.0; nb],
             kslew: (block as f64 / (KEEP_SLEW_MS * 1e-3 * sample_rate)).min(1.0),
+            kdiag: vec![[0.0; 12]; nb + 1],
             fft,
             fault: false,
         })
@@ -1044,10 +1685,28 @@ impl Upmixer {
     pub fn onset_blend(&self) -> f32 {
         self.onset
     }
+    /// Classifier diagnostics of the last block (Auto; tests/probes), per band then the
+    /// broadband range: [0] raw-mute window dominance (dB, broadband, a window closed in this
+    /// block, else 0; -99 = no low band), [1] its raw (pre-removal) dominance, [2] broadband one-channel flags (1 D-080
+    /// confirmed, 2 frame-mute run confirmed, 4 window mute active, 8 frame-mute pending, 16
+    /// D-080 pending, 32 slow raw mute D-195), [3] frame-mute dominance (dB, D-180 (a)), [4] frame level of the quieter channel re the louder (dB),
+    /// [5] classifier onset share, [6] keep evidence e, [7] non-real share q, [8] / [9] rise of
+    /// the louder / quieter channel (dB), [10] one-channel Im statistic over its model, [11]
+    /// window state (1 mute active, 2 window open).
+    pub fn classifier_diag(&self) -> &[[f32; 12]] {
+        &self.kdiag
+    }
+
+    /// Slow raw mute (D-195) after the last block (tests/probes): verdict active, its louder
+    /// channel (0 = L) and the onset-weighted low-band dominance (dB; 0 while the
+    /// preconditions fail).
+    pub fn slow_mute(&self) -> (bool, usize, f64) {
+        (self.slow.mute, self.slow.s, self.slow.db)
+    }
+
     pub fn block(&self) -> usize {
         self.fft.block()
     }
-
     /// Clear all signal state (input history, covariances, estimates, FDLs) AND the
     /// fault latch. No allocation.
     pub fn reset(&mut self) {
@@ -1069,13 +1728,31 @@ impl Upmixer {
         self.ktgt.fill(0.0);
         self.klast.fill([0.0; 2]);
         self.kfr_last.fill(0.0);
-        self.kone_last = false;
+        self.klastn.fill([0.0; 2]);
+        self.tm_z = [[[0.0; 2]; KEEP_MUTE_LP_Q.len()]; 2];
+        self.tm_lev = [0.0; 2];
+        self.tm_ring = [[0.0; 5]; KEEP_MUTE_DET];
+        self.tm_x = 0.0;
+        self.tm_ref = [0.0; 2];
+        (self.tm_n, self.tm_s, self.tm_e, self.tm_eb) = (0, 0, [0.0; 2], 0.0);
+        (self.tm_pend, self.tm_mute, self.tm_ms) = (false, false, 0);
+        (self.kmute_n, self.kmute_s) = (0, 0);
+        self.kmute_band.fill(false);
+        (self.ktm_prev, self.kcand_age, self.kmute_act) = (false, 0, false);
+        self.slow.reset();
+        self.kslow.fill(false);
+        self.kdiag.fill([0.0; 12]);
+        (self.kone_n, self.kone_tail) = (0, false);
         self.kreal.fill(0);
         self.kpend.fill(-1.0);
+        self.kpend_fr.fill(0.0);
         self.keep.iter_mut().for_each(Spectrum::clear);
         self.keep_active = false;
         if let Some(sy) = &mut self.syn {
             sy.reset();
+        }
+        if let Some(xf) = &mut self.xf {
+            xf.reset();
         }
         self.fault = false;
     }
@@ -1116,6 +1793,9 @@ impl Upmixer {
             self.acc[1].clear();
             return false;
         }
+        if self.xf.is_some() {
+            return self.process_xf(in_l, in_r);
+        }
         let mut ok = true;
         for ((frame, x), inp) in self.frames.iter_mut().zip(&mut self.x).zip([in_l, in_r]) {
             frame.copy_within(b.., 0);
@@ -1136,6 +1816,7 @@ impl Upmixer {
             }
             UpmixMode::Auto => {
                 self.analyse();
+                self.mute_window(in_l, in_r);
                 self.classify();
                 if self.syn.is_some() {
                     ok &= self.synthesise(in_l, in_r, true);
@@ -1219,6 +1900,9 @@ impl Upmixer {
         let mut pmax = 0.0f64;
         // The broadband range (index nb) first: its one-channel onset gates the bands'.
         let (mut bb_one, mut bb_one_now) = (false, false);
+        let mut bb_mute = (false, false);
+        let mut ms = 0usize;
+        let mut bb_start = false;
         for bi in std::iter::once(nb).chain(0..nb) {
             let (lo, hi) = self.krange[bi];
             let mut raw = [0.0f64; 3];
@@ -1238,7 +1922,6 @@ impl Upmixer {
                 raw[0] += r[0];
                 raw[1] += r[1];
                 raw[2] += r[2];
-                fim += r[3].abs();
                 if *n > nfl && *n > 0.0 {
                     let im = c[1] * c[1] / n;
                     im2 += im;
@@ -1248,6 +1931,13 @@ impl Upmixer {
                     su2 += n * n;
                 }
                 if *n > 0.0 {
+                    // Frame statistics over the classifier bins only (>= KEEP_LO_HZ, no
+                    // DC / Nyquist): anti-phase or shifted bass below the LF split must not
+                    // fail the real-frame or one-channel tests (D-182).
+                    os.raw[0] += r[0];
+                    os.raw[1] += r[1];
+                    os.raw[2] += r[2];
+                    fim += r[3].abs();
                     let (el, er) = (r[0] * hs[1], r[1] * hs[0]);
                     os.hist[0] += hs[0];
                     os.hist[1] += hs[1];
@@ -1258,6 +1948,29 @@ impl Upmixer {
                     os.e2[1] += er * er;
                 }
             }
+            os.lf = [os.raw[0], os.raw[1]];
+            os.lfc = 0.0;
+            if bi == nb {
+                os.lf = [0.0; 2];
+                for k in lo..hi.min(self.kbin_mute) {
+                    if self.kmag[k] > 0.0 {
+                        os.lf[0] += self.kraw[k][0];
+                        os.lf[1] += self.kraw[k][1];
+                        os.lfc += self.kraw[k][2];
+                    }
+                }
+            } else {
+                os.lfc = os.raw[2];
+            }
+            os.last = self.klastn[bi];
+            self.klastn[bi] = if (os.raw[0] + os.raw[1]).is_finite() {
+                [os.raw[0], os.raw[1]]
+            } else {
+                [0.0; 2]
+            };
+            self.kdiag[bi][4] = (10.0
+                * (os.raw[0].min(os.raw[1]).max(1e-30) / os.raw[0].max(os.raw[1]).max(1e-30))
+                    .log10()) as f32;
             let kc = &mut self.kcov[bi];
             let p_prev = kc[0] + kc[1];
             for (c, r) in kc.iter_mut().zip(raw) {
@@ -1287,7 +2000,6 @@ impl Upmixer {
             // 'onsets' for 20+ blocks at B = 64).
             let last = self.klast[bi];
             let p_ref = p_prev.max(last[0] + last[1]);
-            os.last = last;
             self.klast[bi] = if p_now.is_finite() {
                 [raw[0], raw[1]]
             } else {
@@ -1312,26 +2024,128 @@ impl Upmixer {
             // even where a bed masks it higher up; a hard pan is one-channel in every band)
             // and confirmed by the next block (a binaural onset's far ear may arrive one
             // block late: ITD race, measured). Until confirmed, the keep target holds.
-            os.raw = raw;
-            let (t_now, rs, rw, imx) = one_channel(&os);
+            let t = one_channel(&os);
+            {
+                let dg = &mut self.kdiag[bi];
+                dg[8] = t.rs as f32;
+                dg[9] = t.rw as f32;
+                dg[10] = t.x as f32;
+                dg[11] = f32::from(u8::from(self.tm_mute) + 2 * u8::from(self.tm_pend));
+                dg[0] = self.tm_db as f32;
+                dg[3] = t.mute_db as f32;
+                dg[1] = self.tm_raw as f32;
+            }
             let (one, one_now) = if bi == nb {
-                bb_one = self.kone_last && t_now;
-                bb_one_now = t_now && fr > 0.0;
-                self.kone_last = bb_one_now;
+                // D-080: confirmed by the next block; a run that relied on a decaying tail
+                // as the older content (D-181) must span KEEP_MUTE_SPAN_MS (ITD race, as the
+                // frame-mute run: such tails make the test pass more often at B = 64).
+                if t.one && self.kone_n > 0 {
+                    self.kone_n = self.kone_n.saturating_add(1);
+                    self.kone_tail |= t.tail;
+                } else if t.one && fr > 0.0 {
+                    (self.kone_n, self.kone_tail) = (1, t.tail);
+                } else {
+                    (self.kone_n, self.kone_tail) = (0, false);
+                }
+                let need = if self.kone_tail { self.kmute_need } else { 2 };
+                let one_c = self.kone_n >= need;
+                let one_new = self.kone_n > 0 && !one_c;
+                // D-180 raw mute. (a) Frame run: an onset block whose louder channel
+                // dominates by >= KEEP_MUTE_DB in the frame-mute range starts a run; every
+                // following block at >= KEEP_MUTE_CONT_DB (same louder channel) extends it;
+                // it is confirmed once it spans KEEP_MUTE_SPAN_MS (a binaural far ear may miss
+                // the first block(s): ITD race). The run holds the keep weight. (b) Time-
+                // domain window (`mute_window`): confirms without a hold, independent of B.
+                // Either confirmation lasts while the louder channel's onset lasts.
+                if t.onset
+                    && self.kmute_n > 0
+                    && t.s == self.kmute_s
+                    && t.mute_db >= KEEP_MUTE_CONT_DB
+                {
+                    self.kmute_n = self.kmute_n.saturating_add(1);
+                } else if t.onset && fr > 0.0 && t.mute_db >= KEEP_MUTE_DB {
+                    (self.kmute_n, self.kmute_s) = (1, t.s);
+                } else {
+                    self.kmute_n = 0;
+                }
+                if self.tm_mute && !(t.onset && t.s == self.tm_ms) {
+                    self.tm_mute = false;
+                }
+                let run_c = self.kmute_n >= self.kmute_need;
+                let mute_c = run_c || self.tm_mute;
+                let mute_p = self.kmute_n > 0 && !mute_c;
+                ms = if run_c || mute_p {
+                    self.kmute_s
+                } else {
+                    self.tm_ms
+                };
+                self.kdiag[bi][2] = f32::from(
+                    u8::from(one_c)
+                        + 2 * u8::from(run_c)
+                        + 4 * u8::from(self.tm_mute)
+                        + 8 * u8::from(mute_p)
+                        + 16 * u8::from(one_new)
+                        + 32 * u8::from(self.slow.mute),
+                );
+
+                bb_mute = (mute_c, mute_p);
+                // Candidate start = the first block of a broadband onset (the window opens
+                // up to a block later: the low-pass and detection lag).
+                // A new broadband onset while a mute is still active (the binaural sound after
+                // the shot) does not start a new candidate: the verdict belongs to the old one.
+                bb_start = fr_now > 0.0 && !self.ktm_prev && !self.kmute_act;
+                self.ktm_prev = fr_now > 0.0;
+                self.kmute_act = mute_c || mute_p;
+                self.kcand_age = if bb_start {
+                    0
+                } else {
+                    self.kcand_age.saturating_add(1)
+                };
+                bb_one = one_c || mute_c;
+                bb_one_now = (one_new || mute_p) && !bb_one;
                 (bb_one, bb_one_now)
             } else {
-                (bb_one && t_now, bb_one_now && t_now)
+                // A band follows a broadband decision where its own content agrees: the
+                // D-080 test, or (raw mute) an onset of the same louder channel.
+                // A confirmed mute covers the bands of the onset it tested; a band with a later
+                // fresh onset (two or more blocks after the broadband onset began; the second
+                // block is still the onset itself when it started late in a block) in which
+                // the QUIETER channel rises too (>= KEEP_ONSET_DB) holds new
+                // two-channel content the verdict never saw (e.g. a binaural HF sound right after
+                // a hard-panned shot; a pan's own ERs raise the louder channel only): it leaves
+                // the verdict until the next mute candidate starts (D-187).
+                if bb_start {
+                    self.kmute_band[bi] = true;
+                } else if fr_now > 0.0 && t.rw >= KEEP_ONSET_DB && self.kcand_age >= 2 {
+                    self.kmute_band[bi] = false;
+                }
+                let m = t.onset && t.s == ms;
+                // Slow raw mute (D-195, opt-in): a band whose smoothed power is louder in the
+                // verdict's channel follows it, except in a block with a fast onset in which the
+                // quieter channel rises too, by about as much as the louder one (both ears of a
+                // new source; the onset rules decide that block). Known limit (Opus review r1):
+                // a binaural sound on the voice's side DURING the verdict is relocated with it.
+                let ss = self.slow.s;
+                let two = fr > 0.0
+                    && t.rs >= KEEP_ONSET_DB
+                    && t.rw >= KEEP_ONSET_DB
+                    && t.rw >= t.rs - KEEP_ONSET_DB;
+                self.kslow[bi] = self.slow.mute && !two && kc[ss] >= self.slow.band * kc[1 - ss];
+                (
+                    (bb_one && t.one) || (bb_mute.0 && m && self.kmute_band[bi]),
+                    bb_one_now && (t.one || (bb_mute.1 && m && self.kmute_band[bi])),
+                )
             };
             if bi < nb {
                 let est = &mut self.est[bi];
-                (est.k_rs, est.k_rw, est.k_imx) = (rs as f32, rw as f32, imx as f32);
+                (est.k_rs, est.k_rw, est.k_imx) = (t.rs as f32, t.rw as f32, t.x as f32);
             }
             self.kneff[bi] = n_eff;
             // Raw frame real-positive (a pan's frame has Im = 0 to rounding): run length.
             // Frames far below the history (decay tails, -20 dB) do not count.
-            let ft = raw[2].abs() + fim;
+            let ft = os.raw[2].abs() + fim;
             let real = ft > 0.0
-                && fim + (-raw[2]).max(0.0) <= KEEP_FRESH_PAN_Q * ft
+                && fim + (-os.raw[2]).max(0.0) <= KEEP_FRESH_PAN_Q * ft
                 && p_now >= 0.01 * p_prev;
             self.kreal[bi] = if real {
                 self.kreal[bi].saturating_add(1)
@@ -1392,7 +2206,7 @@ impl Upmixer {
                 // content (measured), only whether it is real-positive (a pan). Low
                 // confidence falls toward passthrough: a fresh block that is not
                 // provably panned is kept, until the statistics decide.
-                let fre = raw[2];
+                let fre = os.raw[2];
                 let ft = fre.abs() + fim;
                 if fr > 0.0 && ft > 0.0 {
                     let qf = (fim + (-fre).max(0.0)) / ft;
@@ -1415,6 +2229,9 @@ impl Upmixer {
             }
             // A confirmed one-channel onset is provably panned (D-080).
             fpan |= one;
+            self.kdiag[bi][5] = self.kfresh[bi] as f32;
+            self.kdiag[bi][6] = e as f32;
+            self.kdiag[bi][7] = q as f32;
             self.kev[bi] = e;
             self.kown[bi] = own;
             self.kfpan[bi] = fpan;
@@ -1455,6 +2272,9 @@ impl Upmixer {
             let mut t = if pend >= 0.0 { pend } else { self.ktgt[bi] };
             if self.kfpan[bi] {
                 t = 0.0;
+            } else if self.kslow[bi] {
+                // A slowly rising hard pan (D-195) whatever the steady statistics say.
+                t = 0.0;
             } else if self.kreal[bi] >= KEEP_REAL_RUN {
                 // The current content is provably panned whatever the (power-weighted,
                 // possibly stale) history says (D-081).
@@ -1466,13 +2286,31 @@ impl Upmixer {
                 t = 0.0;
             }
             if self.kfhold[bi] && !self.kfpan[bi] {
-                // Unconfirmed one-channel onset: target and weight hold one block.
+                // Unconfirmed one-channel onset: target and weight hold (one block for D-080,
+                // up to the run span for the frame-mute run, D-180). The onset share at the
+                // hold's start is kept for the release.
                 self.kpend[bi] = t;
+                self.kpend_fr[bi] = if pend >= 0.0 {
+                    self.kpend_fr[bi].max(self.kfresh[bi])
+                } else {
+                    self.kfresh[bi]
+                };
                 continue;
             }
             self.ktgt[bi] = t;
             let w = self.wkeep[bi] as f64;
-            let st = self.kslew.max(self.kfresh[bi]);
+            // A confirmed pan switches in one block (D-180: it may be confirmed after the
+            // onset blocks); a released hold switches at the onset share its onset had.
+            let mut st = self.kslew.max(self.kfresh[bi]);
+            if pend >= 0.0 {
+                st = st.max(self.kpend_fr[bi]);
+            }
+            if self.kfpan[bi] {
+                st = 1.0;
+            }
+            if st >= 1.0 {
+                est.k_on = 1.0;
+            }
             self.wkeep[bi] = (w + (t - w).clamp(-st, st)) as f32;
         }
         if let Some(f) = self.forced_keep {
@@ -1481,6 +2319,117 @@ impl Upmixer {
         for (est, w) in self.est.iter_mut().zip(&self.wkeep) {
             est.w_keep = *w;
         }
+    }
+
+    /// Raw-mute window (D-180, see `KEEP_MUTE_DB`): low-pass both channels, sum low-band and
+    /// broadband energies per `KEEP_MUTE_SUB`-sample sub-window; a sub-window whose low band
+    /// rises `KEEP_MUTE_JUMP_DB` over its channel's recent level opens a window of
+    /// `KEEP_MUTE_WIN_MS`; when it closes, the onset is a hard pan if the other channel's low
+    /// band stayed `KEEP_MUTE_DB` below. Sets `tm_pend` (a window is open at the block end) and
+    /// `tm_mute` / `kmute_s` (confirmed: held by `classify` while the louder channel's onset
+    /// lasts). No allocation; ~30 flops per sample pair.
+    fn mute_window(&mut self, in_l: &[f32], in_r: &[f32]) {
+        let sub = KEEP_MUTE_SUB.min(in_l.len()).max(1);
+        let (c, a) = (self.tm_c, self.tm_a);
+        let jump = 10f64.powf(KEEP_MUTE_JUMP_DB / 10.0);
+        let slow_on = self.params.keep_slow_mute;
+        self.tm_db = 0.0;
+        for (xl, xr) in in_l.chunks(sub).zip(in_r.chunks(sub)) {
+            let (mut e, mut eb, mut ex) = ([0.0f64; 2], [0.0f64; 2], 0.0f64);
+            for (&a0, &a1) in xl.iter().zip(xr) {
+                let mut y = [0.0f64; 2];
+                for (ch, x) in [a0, a1].into_iter().enumerate() {
+                    let mut v = x as f64;
+                    eb[ch] += v * v;
+                    for (zs, cs) in self.tm_z[ch].iter_mut().zip(&c) {
+                        let o = cs[0] * v + zs[0];
+                        zs[0] = cs[1] * v - cs[3] * o + zs[1];
+                        zs[1] = cs[2] * v - cs[4] * o;
+                        v = o;
+                    }
+                    e[ch] += v * v;
+                    y[ch] = v;
+                    if slow_on {
+                        self.slow.split(ch, v);
+                    }
+                }
+                ex += y[0] * y[1];
+            }
+            for zs in self.tm_z.iter_mut().flatten() {
+                if !(zs[0].is_finite() && zs[1].is_finite()) || zs[0].abs() + zs[1].abs() < 1e-30 {
+                    *zs = [0.0; 2];
+                }
+            }
+            // Ring of the last KEEP_MUTE_DET sub-windows (onset detection over ~1 ms: a
+            // single 16-sample low-band sub-window of a bed fluctuates by > 10 dB).
+            self.tm_ring.copy_within(1.., 0);
+            self.tm_ring[KEEP_MUTE_DET - 1] = [e[0], e[1], eb[0], eb[1], ex];
+            if slow_on {
+                self.slow.push(e, ex, eb);
+            }
+            let sum = |ch: usize| self.tm_ring.iter().map(|r| r[ch]).sum::<f64>();
+            let det = KEEP_MUTE_DET as f64;
+            let s = if sum(0) >= sum(1) { 0 } else { 1 };
+            // Onset: the last ~1 ms of one channel's low band >= KEEP_MUTE_JUMP_DB over its
+            // level before them (or, inside an open window, over the window's mean: a new,
+            // louder event restarts the window).
+            let base = if self.tm_n > 0 {
+                self.tm_e[s] / self.tm_n as f64
+            } else {
+                self.tm_lev[s].max(self.tm_ref[s])
+            };
+            let onset = sum(s) > 1e-20 * det * sub as f64 && sum(s) >= jump * det * base;
+            if onset && (self.tm_n == 0 || s != self.tm_s || self.tm_n > KEEP_MUTE_DET as u32) {
+                // Window starts with the detection sub-windows; a new onset voids the previous
+                // window's verdict (it belonged to another event).
+                (self.tm_n, self.tm_s) = (KEEP_MUTE_DET as u32, s);
+                self.tm_mute = false;
+                self.tm_e = [sum(0), sum(1)];
+                self.tm_eb = sum(2 + s);
+                self.tm_x = sum(4);
+            } else if self.tm_n > 0 {
+                self.tm_e[0] += e[0];
+                self.tm_e[1] += e[1];
+                self.tm_eb += eb[self.tm_s];
+                self.tm_x += ex;
+                self.tm_n += 1;
+            }
+            if self.tm_n >= self.tm_win {
+                let (es, ew) = (self.tm_e[self.tm_s], self.tm_e[1 - self.tm_s]);
+                let ew = inphase_residual(es, ew, self.tm_x);
+                let dom = 10.0 * (es.max(1e-30) / ew).log10();
+                let raw = 10.0 * (es.max(1e-30) / self.tm_e[1 - self.tm_s].max(1e-30)).log10();
+                let lf =
+                    es >= KEEP_MUTE_LF_SHARE * self.tm_eb && es > 0.0 && raw >= KEEP_MUTE_RAW_DB;
+                self.tm_db = if lf { dom } else { -99.0 };
+                self.tm_raw = raw;
+                (self.tm_mute, self.tm_ms) = (lf && dom >= self.tm_gate, self.tm_s);
+                // The closed window's mean is the reference for the next onset (its own
+                // attack must not reopen a window while the level lags).
+                // (the larger of the window's mean and its last ~1 ms: the low-pass rise and
+                // the attack make the mean lag the level reached at the window's end).
+                let nw = self.tm_n as f64;
+                let det = KEEP_MUTE_DET as f64;
+                self.tm_ref = [0, 1].map(|ch| {
+                    let tail = self.tm_ring.iter().map(|r| r[ch]).sum::<f64>() / det;
+                    (self.tm_e[ch] / nw).max(tail)
+                });
+                self.tm_n = 0;
+            }
+            // The level the jump is measured against lags the detection span.
+            let old = self.tm_ring[0];
+            for (ch, (l, r)) in self.tm_lev.iter_mut().zip(&mut self.tm_ref).enumerate() {
+                *l = a * *l + (1.0 - a) * old[ch];
+                *r *= a;
+                if !l.is_finite() || *l < 1e-30 {
+                    *l = 0.0;
+                }
+                if !r.is_finite() || *r < 1e-30 {
+                    *r = 0.0;
+                }
+            }
+        }
+        self.tm_pend = self.tm_n > 0;
     }
 
     /// Test hook (crate-internal): force every band's keep weight in Auto mode.
@@ -1811,6 +2760,257 @@ impl Upmixer {
         ok
     }
 
+    /// One block of the `xfade` synthesis (D-200, see [`XfState`]); analysis and classifier
+    /// are the `bin` path's, on the same frame spectrum (to rounding).
+    fn process_xf(&mut self, in_l: &[f32], in_r: &[f32]) -> bool {
+        let Some(mut xf) = self.xf.take() else {
+            return false;
+        };
+        let mut ok = true;
+        for (ch, inp) in [in_l, in_r].into_iter().enumerate() {
+            let b = inp.len();
+            xf.tmp[..b].copy_from_slice(inp);
+            ok &= self.fft.forward(&xf.tmp, &mut xf.a_cur[ch]);
+            let (p, c, x) = (&xf.a_prev[ch], &xf.a_cur[ch], &mut self.x[ch]);
+            let n = x.bins();
+            let (pr, pi, cr, ci) = (&p.re[..n], &p.im[..n], &c.re[..n], &c.im[..n]);
+            for (k, (xr, xi)) in x.re.iter_mut().zip(x.im.iter_mut()).enumerate() {
+                if k & 1 == 0 {
+                    *xr = pr[k] + cr[k];
+                    *xi = pi[k] + ci[k];
+                } else {
+                    *xr = pr[k] - cr[k];
+                    *xi = pi[k] - ci[k];
+                }
+            }
+        }
+        self.acc[0].clear();
+        self.acc[1].clear();
+        let keep = self.params.mode == UpmixMode::Auto;
+        self.analyse();
+        if keep {
+            self.mute_window(in_l, in_r);
+            self.classify();
+        }
+        // Ramp start: the onset rule's share (a jump at onsets, as in `bank`), or the
+        // classifier onset share when a keep weight moved.
+        let nb = self.est.len();
+        let mut s = self.onset;
+        if keep && self.wkeep != xf.wk_prev {
+            s = s.max(self.kfresh[..nb].iter().fold(0.0f64, |m, v| m.max(*v)) as f32);
+        }
+        xf.wk_prev.copy_from_slice(&self.wkeep);
+        let s = s.clamp(0.0, 1.0);
+        for ch in 0..2 {
+            ramp_split(
+                &xf.a_cur[ch],
+                &mut xf.u_cur[ch],
+                &mut xf.v_cur[ch],
+                xf.rot,
+                s,
+            );
+        }
+        // This block's coefficients into the ring (all three on the first block).
+        xf.head = (xf.head + 1) % 3;
+        let h = xf.head;
+        let bins = self.x[0].bins();
+        for k in 0..bins {
+            xf.coef[h][k] = self.bin_coef(k, keep);
+        }
+        if std::mem::replace(&mut xf.fresh, false) {
+            for k in 0..bins {
+                let c = xf.coef[h][k];
+                xf.coef[(h + 1) % 3][k] = c;
+                xf.coef[(h + 2) % 3][k] = c;
+            }
+        }
+        self.xf_feeds(&xf, keep);
+        // This block becomes the previous one (Vec swaps, no allocation).
+        std::mem::swap(&mut xf.a_prev, &mut xf.a_cur);
+        std::mem::swap(&mut xf.u_prev, &mut xf.u_cur);
+        std::mem::swap(&mut xf.v_prev, &mut xf.v_cur);
+        self.xf = Some(xf);
+        self.mac_all();
+        if !ok {
+            self.fault = true;
+            self.acc[0].clear();
+            self.acc[1].clear();
+            self.keep_active = false;
+        }
+        ok
+    }
+
+    /// Per-bin coefficients of bin `k` (`xfade`): the `build_feeds` / `split_keep` law, the
+    /// HRTF share `a_p(w_keep)` folded into the grid and ambience coefficients.
+    fn bin_coef(&self, k: usize, keep: bool) -> BinCoef {
+        let g = self.grid_fdls.len();
+        let umax = (g - 1) as f32;
+        let nb = self.est.len();
+        let b0 = self.bin_band[k];
+        let b1 = (b0 + 1).min(nb - 1);
+        let t = self.bin_t[k];
+        let (e0, e1) = (self.est[b0], self.est[b1]);
+        let lerp = |p: f32, q: f32| p + t * (q - p);
+        let gl = lerp(e0.g_l, e1.g_l);
+        let gr = lerp(e0.g_r, e1.g_r);
+        let mut w = lerp(e0.w, e1.w);
+        let n2 = gl * gl + gr * gr;
+        let (gl, gr) = if n2 > 1e-12 {
+            let inv = 1.0 / n2.sqrt();
+            (gl * inv, gr * inv)
+        } else {
+            w = 0.0;
+            (gl, gr)
+        };
+        let u = lerp(e0.u, e1.u).clamp(0.0, umax);
+        let j = (u.floor() as usize).min(g.saturating_sub(2));
+        let mu = u - j as f32;
+        let (w0, w1) = {
+            let ms = mu * mu * (3.0 - 2.0 * mu);
+            let (a, b) = (1.0 - ms, ms);
+            let rho = if g > 1 { self.pair_rho[j] } else { 1.0 };
+            let n2 = a * a + b * b + 2.0 * a * b * rho;
+            let inv = if n2 > 1e-12 { 1.0 / n2.sqrt() } else { 1.0 };
+            (a * inv, b * inv)
+        };
+        let alpha = {
+            let [all, arr, alr] = self.amb_pow[k];
+            let a = gl * gl * all + gr * gr * arr + 2.0 * gl * gr * alr;
+            let (c0, c1) = (self.grid_amb[j][k], self.grid_amb[(j + 1).min(g - 1)][k]);
+            let cl = w0 * c0[0] + w1 * c1[0];
+            let cr = w0 * c0[1] + w1 * c1[1];
+            let c = (gl * cl + gr * cr).max(0.0);
+            let one_m_w2 = (1.0 - w * w).max(0.0);
+            let al = if a > 1e-12 {
+                ((-w * c + (w * w * c * c + one_m_w2 * a * a).sqrt()) / a).clamp(0.0, 1.0)
+            } else {
+                one_m_w2.sqrt()
+            };
+            al * ((al - ALPHA_DEAD) / ALPHA_DEAD).clamp(0.0, 1.0)
+        };
+        let (gk, gp) = if keep {
+            let wk = lerp(self.wkeep[b0], self.wkeep[b1]).clamp(0.0, 1.0);
+            let gk = wk.sqrt();
+            let rho = KEEP_SPLIT_RHO;
+            let gp = (-gk * rho + (wk * rho * rho + 1.0 - wk).max(0.0).sqrt()).max(0.0);
+            (gk, gp)
+        } else {
+            (0.0, 1.0)
+        };
+        let c = 1.0 - alpha;
+        let d = gp * w;
+        let w0 = if w0 > 0.0 { w0 } else { 0.0 };
+        let w1 = if w1 > 0.0 && j + 1 < g { w1 } else { 0.0 };
+        BinCoef {
+            j: j as u32,
+            g: [w0 * d * gl, w0 * d * gr, w1 * d * gl, w1 * d * gr],
+            m: [
+                gp * (1.0 - c * gl * gl),
+                -gp * c * gl * gr,
+                gp * (1.0 - c * gr * gr),
+            ],
+            k: gk,
+        }
+    }
+
+    /// Feed / kept frames of this block from the three coefficient sets (see [`XfState`]).
+    fn xf_feeds(&mut self, xf: &XfState, keep: bool) {
+        let g = self.grid_fdls.len();
+        let bins = self.x[0].bins();
+        for (fdl, t) in self.grid_fdls.iter_mut().zip(self.touch.iter_mut()) {
+            fdl.advance_clear();
+            *t = (usize::MAX, 0);
+        }
+        self.amb_fdls[0].advance_clear();
+        self.amb_fdls[1].advance_clear();
+        let h = xf.head;
+        let sets = [&xf.coef[(h + 1) % 3], &xf.coef[(h + 2) % 3], &xf.coef[h]];
+        let [upl, upr] = &xf.u_prev;
+        let [vpl, vpr] = &xf.v_prev;
+        let [ucl, ucr] = &xf.u_cur;
+        let [vcl, vcr] = &xf.v_cur;
+        let mut kany = false;
+        for k in 0..bins {
+            // Segment spectra (L re, L im, R re, R im) for the gains of blocks n-2, n-1, n.
+            let seg = if k & 1 == 0 {
+                [
+                    [upl.re[k], upl.im[k], upr.re[k], upr.im[k]],
+                    [
+                        vpl.re[k] + ucl.re[k],
+                        vpl.im[k] + ucl.im[k],
+                        vpr.re[k] + ucr.re[k],
+                        vpr.im[k] + ucr.im[k],
+                    ],
+                    [vcl.re[k], vcl.im[k], vcr.re[k], vcr.im[k]],
+                ]
+            } else {
+                [
+                    [upl.re[k], upl.im[k], upr.re[k], upr.im[k]],
+                    [
+                        vpl.re[k] - ucl.re[k],
+                        vpl.im[k] - ucl.im[k],
+                        vpr.re[k] - ucr.re[k],
+                        vpr.im[k] - ucr.im[k],
+                    ],
+                    [-vcl.re[k], -vcl.im[k], -vcr.re[k], -vcr.im[k]],
+                ]
+            };
+            let mut amb = [0.0f32; 4];
+            let mut kp = [0.0f32; 4];
+            for (set, [lr, li, rr, ri]) in sets.iter().zip(seg) {
+                let c = set[k];
+                amb[0] += c.m[0] * lr + c.m[1] * rr;
+                amb[1] += c.m[0] * li + c.m[1] * ri;
+                amb[2] += c.m[1] * lr + c.m[2] * rr;
+                amb[3] += c.m[1] * li + c.m[2] * ri;
+                kp[0] += c.k * lr;
+                kp[1] += c.k * li;
+                kp[2] += c.k * rr;
+                kp[3] += c.k * ri;
+                let j = c.j as usize;
+                for (q, (a, bb)) in [(c.g[0], c.g[1]), (c.g[2], c.g[3])].into_iter().enumerate() {
+                    let jj = j + q;
+                    if (a == 0.0 && bb == 0.0) || jj >= g {
+                        continue;
+                    }
+                    let sp = self.grid_fdls[jj].newest_mut();
+                    sp.re[k] += a * lr + bb * rr;
+                    sp.im[k] += a * li + bb * ri;
+                    let tch = &mut self.touch[jj];
+                    tch.0 = tch.0.min(k);
+                    tch.1 = k + 1;
+                }
+            }
+            for (fdl, (re, im)) in self
+                .amb_fdls
+                .iter_mut()
+                .zip([(amb[0], amb[1]), (amb[2], amb[3])])
+            {
+                let sp = fdl.newest_mut();
+                sp.re[k] = re;
+                sp.im[k] = im;
+            }
+            if keep {
+                kany |= kp != [0.0; 4];
+                let (cr, ci) = self.keep_rot[k];
+                self.keep[0].re[k] = cr * kp[0] - ci * kp[1];
+                self.keep[0].im[k] = cr * kp[1] + ci * kp[0];
+                self.keep[1].re[k] = cr * kp[2] - ci * kp[3];
+                self.keep[1].im[k] = cr * kp[3] + ci * kp[2];
+            }
+        }
+        for (fdl, t) in self.grid_fdls.iter_mut().zip(&self.touch) {
+            if t.0 < t.1 {
+                fdl.set_newest_range(t.0, t.1);
+            } else {
+                fdl.set_newest_range(0, 0);
+            }
+        }
+        self.amb_fdls[0].set_newest_range(0, bins);
+        self.amb_fdls[1].set_newest_range(0, bins);
+        self.keep_active = keep && kany;
+    }
+
     fn build_feeds(&mut self) {
         let g = self.grid_fdls.len();
         let bins = self.x[0].bins();
@@ -1939,6 +3139,41 @@ impl Upmixer {
 mod tests {
     use super::*;
 
+    /// `ramp_split` (D-200) equals the FFT of the ramped zero-padded block, for a plain and
+    /// a jumped ramp.
+    #[test]
+    fn xfade_ramp_split_is_exact() {
+        let b = 64;
+        let mut fft = BlockFft::new(b).unwrap();
+        let x: Vec<f32> = (0..b)
+            .map(|i| ((i * 37 % 23) as f32 - 11.0) / 11.0 + (0.3 * i as f32).sin())
+            .collect();
+        let mut fr = vec![0.0f32; 2 * b];
+        fr[..b].copy_from_slice(&x);
+        let mut a = Spectrum::zeros(b + 1);
+        assert!(fft.forward(&fr, &mut a));
+        for s in [0.0f32, 0.4, 1.0] {
+            let (mut u, mut v) = (Spectrum::zeros(b + 1), Spectrum::zeros(b + 1));
+            let th = std::f64::consts::PI / b as f64;
+            ramp_split(&a, &mut u, &mut v, (th.cos() as f32, th.sin() as f32), s);
+            for (i, f) in fr[..b].iter_mut().enumerate() {
+                let c = 0.5 - 0.5 * (std::f64::consts::PI * (i + 1) as f64 / b as f64).cos();
+                *f = x[i] * (s as f64 + (1.0 - s as f64) * c) as f32;
+            }
+            let mut want = Spectrum::zeros(b + 1);
+            assert!(fft.forward(&fr, &mut want));
+            let mut err = 0.0f32;
+            for k in 0..=b {
+                err = err
+                    .max((v.re[k] - want.re[k]).abs())
+                    .max((v.im[k] - want.im[k]).abs())
+                    .max((u.re[k] + v.re[k] - a.re[k]).abs())
+                    .max((u.im[k] + v.im[k] - a.im[k]).abs());
+            }
+            assert!(err < 1e-4, "s={s}: max error {err}");
+        }
+    }
+
     #[test]
     fn solve_band_pan_law_inverse() {
         let p = UpmixParams::default();
@@ -1948,8 +3183,16 @@ mod tests {
             let (gl, gr) = (phi.cos(), phi.sin());
             let e = solve_band(gl * gl, gr * gr, gl * gr, &p, 5.0);
             let theta = e.u as f64 * 5.0 - 90.0;
-            let want = 90.0 * (1.0 - 4.0 * phi / std::f64::consts::PI);
+            let want = 90.0 * pan_image(1.0 - 4.0 * phi / std::f64::consts::PI, p.pan_center);
             assert!((theta - want).abs() < 1e-3, "phi {phi}: {theta} vs {want}");
+            // pan_center = 1 is the pre-D-240 law, exactly (same f64 expression value).
+            let p1 = UpmixParams {
+                pan_center: 1.0,
+                ..p
+            };
+            let e1 = solve_band(gl * gl, gr * gr, gl * gr, &p1, 5.0);
+            let old = 90.0 * (1.0 - 4.0 * phi / std::f64::consts::PI);
+            assert_eq!(e1.u, ((old + 90.0) / 5.0) as f32);
             assert!((e.w - 1.0).abs() < 1e-5);
             assert!((e.g_l as f64 - gl).abs() < 1e-5 && (e.g_r as f64 - gr).abs() < 1e-5);
         }
@@ -1959,6 +3202,50 @@ mod tests {
         // Anti-phase equal: fully ambient.
         let e = solve_band(0.5, 0.5, -0.5, &p, 5.0);
         assert!(e.w.abs() < 1e-6);
+    }
+
+    /// D-240: the pan image law is odd, strictly increasing, fixed at 0 / ±1, has centre slope
+    /// `c`, never exceeds the pre-D-240 law in magnitude, and its inverse is exact.
+    #[test]
+    fn pan_image_law_shape_and_inverse() {
+        for &c in &[0.05, 0.25, 0.5, 0.75, 1.0] {
+            assert_eq!(pan_image(0.0, c), 0.0);
+            assert!((pan_image(1.0, c) - 1.0).abs() < 1e-15);
+            assert!((pan_image(1e-6, c) / 1e-6 - c).abs() < 1e-9);
+            let mut prev = -1.0 - 1e-9;
+            for i in 0..=2000 {
+                let t = -1.0 + i as f64 / 1000.0;
+                let h = pan_image(t, c);
+                assert!(h > prev, "c {c} t {t}: not increasing");
+                assert_eq!(h, -pan_image(-t, c), "c {c} t {t}: not odd");
+                assert!(
+                    h.abs() <= t.abs() + 1e-15,
+                    "c {c} t {t}: wider than the old law"
+                );
+                let back = pan_image_inv(h, c);
+                assert!((back - t).abs() < 1e-12, "c {c} t {t}: inverse {back}");
+                prev = h;
+            }
+            assert_eq!(pan_image_inv(1.0, c), 1.0);
+            assert_eq!(pan_image_inv(-1.0, c), -1.0);
+            assert_eq!(pan_image_inv(0.0, c), 0.0);
+        }
+        // c = 1: identity, exactly (the pre-D-240 law is bit-identical).
+        for i in 0..=2000 {
+            let t = -1.0 + i as f64 / 1000.0;
+            assert_eq!(pan_image(t, 1.0), t);
+            assert_eq!(pan_image_inv(t, 1.0), t);
+        }
+        // Default: a 5 dB level difference lands near 17.5 deg (was 31.3), 10 dB near 37.7
+        // (was 54.9), 30 dB within 4 deg of the old law.
+        let az = |db: f64, c: f64| {
+            let phi = (10f64.powf(-db / 20.0)).atan();
+            90.0 * pan_image(1.0 - 4.0 * phi / std::f64::consts::PI, c)
+        };
+        let c = UpmixParams::default().pan_center;
+        assert!((az(5.0, c) - 17.5).abs() < 0.2 && (az(5.0, 1.0) - 31.3).abs() < 0.1);
+        assert!((az(10.0, c) - 37.7).abs() < 0.2 && (az(10.0, 1.0) - 54.9).abs() < 0.1);
+        assert!(az(30.0, 1.0) - az(30.0, c) < 4.0);
     }
 
     #[test]

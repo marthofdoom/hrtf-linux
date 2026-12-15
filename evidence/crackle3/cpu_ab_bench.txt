@@ -1,0 +1,91 @@
+1 bin | mono | 64 | 24962 | 31720 | 38262 | 1.87 | 2.38 |
+1 bin | stereo (upmix off) | 64 | 28484 | 36429 | 56136 | 2.14 | 2.73 |
+1 bin | stereo upmix (independent L/R noise) | 64 | 49329 | 59572 | 116990 | 3.70 | 4.47 |
+1 bin | stereo upmix (panned single source) | 64 | 40441 | 50305 | 78307 | 3.03 | 3.77 |
+1 bin | stereo upmix (time-offset source, v2 keep path) | 64 | 43568 | 60834 | 78468 | 3.27 | 4.56 |
+1 xfade | mono | 64 | 25382 | 31419 | 39925 | 1.90 | 2.36 |
+1 xfade | stereo (upmix off) | 64 | 28332 | 34525 | 43943 | 2.12 | 2.59 |
+1 xfade | stereo upmix (independent L/R noise) | 64 | 59907 | 77145 | 98666 | 4.49 | 5.79 |
+1 xfade | stereo upmix (panned single source) | 64 | 42832 | 50164 | 80923 | 3.21 | 3.76 |
+1 xfade | stereo upmix (time-offset source, v2 keep path) | 64 | 46482 | 57168 | 314432 | 3.49 | 4.29 |
+1 bin | mono | 128 | 25245 | 30437 | 44413 | 0.95 | 1.14 |
+1 bin | stereo (upmix off) | 128 | 28732 | 34145 | 45576 | 1.08 | 1.28 |
+1 bin | stereo upmix (independent L/R noise) | 128 | 59397 | 69672 | 100770 | 2.23 | 2.61 |
+1 bin | stereo upmix (panned single source) | 128 | 47464 | 53330 | 86273 | 1.78 | 2.00 |
+1 bin | stereo upmix (time-offset source, v2 keep path) | 128 | 52041 | 70553 | 212189 | 1.95 | 2.65 |
+1 xfade | mono | 128 | 25579 | 30377 | 190148 | 0.96 | 1.14 |
+1 xfade | stereo (upmix off) | 128 | 29199 | 34666 | 184788 | 1.09 | 1.30 |
+1 xfade | stereo upmix (independent L/R noise) | 128 | 75241 | 87294 | 232268 | 2.82 | 3.27 |
+1 xfade | stereo upmix (panned single source) | 128 | 51881 | 60925 | 73889 | 1.95 | 2.28 |
+1 xfade | stereo upmix (time-offset source, v2 keep path) | 128 | 55238 | 63620 | 88346 | 2.07 | 2.39 |
+1 bin | mono | 256 | 27474 | 37992 | 64982 | 0.52 | 0.71 |
+1 bin | stereo (upmix off) | 256 | 33226 | 53571 | 101351 | 0.62 | 1.00 |
+1 bin | stereo upmix (independent L/R noise) | 256 | 76428 | 117190 | 241955 | 1.43 | 2.20 |
+1 bin | stereo upmix (panned single source) | 256 | 60050 | 71324 | 90852 | 1.13 | 1.34 |
+1 bin | stereo upmix (time-offset source, v2 keep path) | 256 | 67374 | 74510 | 227989 | 1.26 | 1.40 |
+1 xfade | mono | 256 | 27762 | 46708 | 105048 | 0.52 | 0.88 |
+1 xfade | stereo (upmix off) | 256 | 33475 | 39484 | 119405 | 0.63 | 0.74 |
+1 xfade | stereo upmix (independent L/R noise) | 256 | 97303 | 122561 | 176141 | 1.82 | 2.30 |
+1 xfade | stereo upmix (panned single source) | 256 | 69247 | 87424 | 141547 | 1.30 | 1.64 |
+1 xfade | stereo upmix (time-offset source, v2 keep path) | 256 | 74275 | 94598 | 138942 | 1.39 | 1.77 |
+2 bin | mono | 64 | 24255 | 30878 | 59642 | 1.82 | 2.32 |
+2 bin | stereo (upmix off) | 64 | 26956 | 34025 | 50335 | 2.02 | 2.55 |
+2 bin | stereo upmix (independent L/R noise) | 64 | 49575 | 56777 | 74521 | 3.72 | 4.26 |
+2 bin | stereo upmix (panned single source) | 64 | 41372 | 49282 | 86573 | 3.10 | 3.70 |
+2 bin | stereo upmix (time-offset source, v2 keep path) | 64 | 43517 | 50635 | 75091 | 3.26 | 3.80 |
+2 xfade | mono | 64 | 24360 | 31269 | 37831 | 1.83 | 2.35 |
+2 xfade | stereo (upmix off) | 64 | 27701 | 39103 | 50094 | 2.08 | 2.93 |
+2 xfade | stereo upmix (independent L/R noise) | 64 | 61864 | 100249 | 222068 | 4.64 | 7.52 |
+2 xfade | stereo upmix (panned single source) | 64 | 44523 | 76735 | 212971 | 3.34 | 5.76 |
+2 xfade | stereo upmix (time-offset source, v2 keep path) | 64 | 46496 | 77486 | 210576 | 3.49 | 5.81 |
+2 bin | mono | 128 | 25089 | 30548 | 181953 | 0.94 | 1.15 |
+2 bin | stereo (upmix off) | 128 | 29274 | 34335 | 186301 | 1.10 | 1.29 |
+2 bin | stereo upmix (independent L/R noise) | 128 | 60411 | 72276 | 139022 | 2.27 | 2.71 |
+2 bin | stereo upmix (panned single source) | 128 | 47320 | 55364 | 71765 | 1.77 | 2.08 |
+2 bin | stereo upmix (time-offset source, v2 keep path) | 128 | 50959 | 65092 | 73438 | 1.91 | 2.44 |
+2 xfade | mono | 128 | 24823 | 30968 | 39244 | 0.93 | 1.16 |
+2 xfade | stereo (upmix off) | 128 | 28771 | 35267 | 39524 | 1.08 | 1.32 |
+2 xfade | stereo upmix (independent L/R noise) | 128 | 75436 | 88477 | 100569 | 2.83 | 3.32 |
+2 xfade | stereo upmix (panned single source) | 128 | 51827 | 61145 | 74510 | 1.94 | 2.29 |
+2 xfade | stereo upmix (time-offset source, v2 keep path) | 128 | 55550 | 66686 | 81303 | 2.08 | 2.50 |
+2 bin | mono | 256 | 26940 | 34055 | 56386 | 0.51 | 0.64 |
+2 bin | stereo (upmix off) | 256 | 33738 | 40837 | 57609 | 0.63 | 0.77 |
+2 bin | stereo upmix (independent L/R noise) | 256 | 75184 | 103886 | 129363 | 1.41 | 1.95 |
+2 bin | stereo upmix (panned single source) | 256 | 60093 | 70633 | 219784 | 1.13 | 1.32 |
+2 bin | stereo upmix (time-offset source, v2 keep path) | 256 | 67061 | 73989 | 225735 | 1.26 | 1.39 |
+2 xfade | mono | 256 | 26858 | 34094 | 42450 | 0.50 | 0.64 |
+2 xfade | stereo (upmix off) | 256 | 33141 | 40106 | 51237 | 0.62 | 0.75 |
+2 xfade | stereo upmix (independent L/R noise) | 256 | 96906 | 114095 | 141627 | 1.82 | 2.14 |
+2 xfade | stereo upmix (panned single source) | 256 | 69174 | 88066 | 105669 | 1.30 | 1.65 |
+2 xfade | stereo upmix (time-offset source, v2 keep path) | 256 | 73783 | 81835 | 108655 | 1.38 | 1.53 |
+3 bin | mono | 64 | 24400 | 31268 | 38131 | 1.83 | 2.35 |
+3 bin | stereo (upmix off) | 64 | 27736 | 33573 | 54502 | 2.08 | 2.52 |
+3 bin | stereo upmix (independent L/R noise) | 64 | 49433 | 59813 | 70864 | 3.71 | 4.49 |
+3 bin | stereo upmix (panned single source) | 64 | 40001 | 47159 | 76354 | 3.00 | 3.54 |
+3 bin | stereo upmix (time-offset source, v2 keep path) | 64 | 43486 | 50955 | 69231 | 3.26 | 3.82 |
+3 xfade | mono | 64 | 24591 | 30367 | 177414 | 1.84 | 2.28 |
+3 xfade | stereo (upmix off) | 64 | 27019 | 33313 | 43271 | 2.03 | 2.50 |
+3 xfade | stereo upmix (independent L/R noise) | 64 | 59337 | 77115 | 92304 | 4.45 | 5.78 |
+3 xfade | stereo upmix (panned single source) | 64 | 43032 | 50946 | 68209 | 3.23 | 3.82 |
+3 xfade | stereo upmix (time-offset source, v2 keep path) | 64 | 46223 | 53712 | 64371 | 3.47 | 4.03 |
+3 bin | mono | 128 | 25231 | 32060 | 37471 | 0.95 | 1.20 |
+3 bin | stereo (upmix off) | 128 | 29589 | 37180 | 49413 | 1.11 | 1.39 |
+3 bin | stereo upmix (independent L/R noise) | 128 | 59836 | 72046 | 86764 | 2.24 | 2.70 |
+3 bin | stereo upmix (panned single source) | 128 | 47694 | 56717 | 75042 | 1.79 | 2.13 |
+3 bin | stereo upmix (time-offset source, v2 keep path) | 128 | 51375 | 60033 | 74179 | 1.93 | 2.25 |
+3 xfade | mono | 128 | 25283 | 31059 | 38442 | 0.95 | 1.16 |
+3 xfade | stereo (upmix off) | 128 | 29110 | 36679 | 47560 | 1.09 | 1.38 |
+3 xfade | stereo upmix (independent L/R noise) | 128 | 74972 | 89489 | 106841 | 2.81 | 3.36 |
+3 xfade | stereo upmix (panned single source) | 128 | 51351 | 64040 | 76234 | 1.93 | 2.40 |
+3 xfade | stereo upmix (time-offset source, v2 keep path) | 128 | 54511 | 64952 | 96782 | 2.04 | 2.44 |
+3 bin | mono | 256 | 26914 | 34686 | 57248 | 0.50 | 0.65 |
+3 bin | stereo (upmix off) | 256 | 33989 | 42400 | 101922 | 0.64 | 0.80 |
+3 bin | stereo upmix (independent L/R noise) | 256 | 74242 | 90170 | 123723 | 1.39 | 1.69 |
+3 bin | stereo upmix (panned single source) | 256 | 60044 | 71124 | 82425 | 1.13 | 1.33 |
+3 bin | stereo upmix (time-offset source, v2 keep path) | 256 | 66623 | 84259 | 105558 | 1.25 | 1.58 |
+3 xfade | mono | 256 | 26763 | 33744 | 57158 | 0.50 | 0.63 |
+3 xfade | stereo (upmix off) | 256 | 33512 | 43442 | 69912 | 0.63 | 0.81 |
+3 xfade | stereo upmix (independent L/R noise) | 256 | 97822 | 137990 | 191370 | 1.83 | 2.59 |
+3 xfade | stereo upmix (panned single source) | 256 | 69078 | 85271 | 136206 | 1.30 | 1.60 |
+3 xfade | stereo upmix (time-offset source, v2 keep path) | 256 | 73762 | 92314 | 234992 | 1.38 | 1.73 |
+DONE

@@ -1,0 +1,3 @@
+B=64: bin -20.0/-20.8 dB; xfade-nojm -23.2/-21.9 dB; xfade -38.5/-38.5 dB; bank -62.1/-74.7 dB; off -60.4/-76.2 dB;
+B=128: bin -25.9/-28.5 dB; xfade-nojm -30.0/-35.5 dB; xfade -44.7/-52.5 dB; bank -62.6/-70.4 dB; off -60.4/-76.2 dB;
+B=256: bin -29.1/-29.6 dB; xfade-nojm -33.8/-42.0 dB; xfade -46.7/-57.9 dB; bank -62.2/-78.3 dB; off -60.4/-76.2 dB;

@@ -67,6 +67,16 @@ Stage 1.1 binary, 3 pairs, medians; evidence/upmix-v2-stage1.2/cpu_ab_*): upmix 
 3.70/2.16/1.34 % vs 3.63/2.10/1.30 % at B=64/128/256), controls (mono, upmix off, 5.1, 7.1) 0.98-1.03 (noise ~±3 %); scaled to
 the quiet-machine figures ≈ 2.1/1.17/0.79 %, inside the < 3 % budget. Added per range: Σ(Im C)², two Σ P·P_hist sums and their
 squares, per-bin history copy; no FFT, no allocation (`tests/alloc.rs`), 0 added latency (`tests/latency.rs`).
+Upmix v2 Stage 1.3 (2026-11-08, D-180..D-185; host load ~4-5/16 cores, interleaved
+A/B of `hrtfctl bench --seconds 2` vs the pre-Stage-1.3 binary, 3 pairs, medians; evidence/stage13/cpu_ab_*): upmix rows
+new/old 1.03-1.04 / 1.05-1.06 / 1.05-1.06 at B=64/128/256 (independent noise 3.71/2.25/1.40 % vs 3.60/2.13/1.33 %), controls
+(mono, upmix off, 5.1, 7.1) 0.98-1.05 (noise); scaled to the quiet-machine figures ≈ 2.2/1.23/0.83 %, inside the < 3 % budget.
+Added (Auto only): the raw-mute window `mute_window` (two 4th-order low-passes, ~30 flops per sample pair), per range a
+1 kHz low-band sum and a few diagnostics writes; no FFT, no allocation (`tests/alloc.rs`), 0 added latency (`tests/latency.rs`).
+Upmix v2 Stage 1.4 slow raw mute (2026-11-09, D-195; host load ~5/16 cores, interleaved A/B of `hrtfctl bench --seconds 2`
+vs the pre-D-195 binary, 3 pairs, medians; evidence/speech/cpu_ab_*): upmix rows new/old 0.997-1.022, controls 0.96-1.03
+(noise). Added (Auto only, and since D-198 only with the opt-in `keep_slow_mute`): one 2nd-order low-pass per channel on the
+800 Hz low band plus chunk sums (~25 flops per sample pair); no FFT, no allocation, 0 added latency.
 Room model (2026-11-03, D-110..D-114, OPTIONAL, default off; host at load ~60/16 cores, interleaved A/B of `hrtfctl bench
 --seconds 2 --room off|medium`, 3 pairs, medians; evidence/room/cpu_ab.md): medium (42 taps/ear + 3 one-poles per ear) adds
 +0.12..+0.20 % of one core at every block and layout on the loaded host (stereo upmix independent noise 2.19 -> 2.33 % at B=128),
@@ -80,3 +90,29 @@ medians, host load ~4.4, evidence/edge-fix-wip/cpu_ab_bench.txt): stereo upmix i
 causal band bank (8 bands x 2 ch, f64 biquads), one 2B FFT per active grid feed + 2 ambience + 2 kept, and every active feed is
 a full-range spectrum in the MAC. B=64 exceeds the 3 % budget even scaled to quiet-host figures (~3.7 %): use B >= 128 with
 `bank`. Default `bin` unchanged (bit-identical). Allocations 0 (tests/bank_alloc.rs), added latency 0.
+Upmix synthesis `xfade` (D-200..D-205, DEFAULT since 2026-11-09; `hrtfctl bench --seconds 2 --upmix-synth bin|xfade`, same
+binary, interleaved x3, medians, host load ~5/16, evidence/crackle3/cpu_ab_bench.txt): stereo upmix independent noise
+3.71/2.24/1.41 % -> 4.49/2.82/1.82 % at B=64/128/256 (1.21/1.26/1.29x), panned single source 1.07/1.09/1.15x, time-offset
+(keep path) 1.07/1.07/1.10x, controls (mono, upmix off) 0.98-1.005. Scaled to the quiet-host figures ≈ 2.7/1.55/1.07 %:
+inside the < 3 % budget at B=64. No extra FFT (the crossfade ramp is computed in the spectrum); cost = three per-bin
+coefficient sets per frame and a grid MAC volume ~2x on dense content (a frame carries three blocks' gains); junction match
+B multiply-adds per ear. Allocations 0 (`tests/alloc.rs` runs the default), added latency 0 (`tests/latency.rs`). `bin`
+(pre-D-200) unchanged and bit-identical when selected.
+
+`layout = "auto"` (D-250..D-256, 2026-12-14; `hrtfctl bench --seconds 2`, same binary, 3 runs, medians, host load ~5/16, so
+absolute figures are inflated ~1.7x as in the rows above; evidence/auto/cpu_bench.txt). Mean % of one core at B=64 / 128:
+stereo content 4.35 / 2.69 (the stereo upmix row itself: 4.34 / 2.64, i.e. +0-2 %: an 8-channel peak scan); 5.1 content
+2.64 / 1.39 (fixed 5.1: 2.64 / 1.39); 7.1 content 3.02 / 1.59 (fixed 7.1: 3.05 / 1.56). Steady states run ONE engine: the
+other is parked (reset, not run) and idle fixed sources are skipped. Transition worst case, measured by holding both
+crossfades half way with noise on all 8 channels (stereo engine on dense content + 9 fixed sources + two EQ stages; a real
+transition is 40 ms of this, then <= 0.75 s with the stereo engine running on silence): 7.62 / 4.48 % mean, p99 8.77 / 5.32.
+Owner cap (2026-12-14): <= 5 % of any one core and <= 16 % of one core over all threads. All DSP is on the one data-loop
+thread. B=128 (the owner's block): every steady state and the held worst case are under 5 % mean on this loaded host;
+**the p99 of the held worst case is 5.32 %, i.e. single blocks exceed the 5 % cap during a transition** (40 ms, then the
+stereo engine's tail) on this loaded host; the mean stays under it.
+B=64 is over in the worst case (and the plain stereo upmix alone is 4.3 % there): use B >= 128 with `auto`.
+Live node (isolated PipeWire, quantum 2048, no RT, 20 s noise, two runs at host load 3 / 6; evidence/auto/results.txt):
+process CPU stereo node 3.28 / 5.00 %, auto + stereo content 3.44 / 5.17 %, auto + 5.1 1.94 / 1.94 %, auto + 7.1 2.28 /
+2.50 % (fixed 7.1: 2.22 / 2.17 %): the stereo path sits at the cap when the host is loaded, with or without auto (+0.2).
+Memory: RSS 44.9 MB (stereo node 43.8, fixed 7.1 node 27.4): the stereo engine plus 12 fixed HRIR pairs, one more EQ stage
+and 14 block buffers. Allocations 0 incl. every transition (`tests/alloc.rs`), added latency 0 (`tests/auto.rs`).

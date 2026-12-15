@@ -1,0 +1,1 @@
+B=128: 5184 cases; largest window dominance (12.622324, 145.0, -30.0, 121, 77, true)

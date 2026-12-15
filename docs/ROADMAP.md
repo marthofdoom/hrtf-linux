@@ -28,7 +28,14 @@
   quadratic coherent-part classifier, classifier onset rule, mixture veto, binary weight + 30 ms slew; new gate class 7 +
   `tests/upmix_v2_review.rs`. Stage 1.2 (re-review findings 1-4) BUILT 2026-11-03 (D-080..D-083,
   `evidence/upmix-v2-stage1.2-progress.md`): one-channel onset (hard pans over beds relocated), real-frame run (pan bed after
-  kept events), docs; `tests/upmix_v2_stage12.rs`. OPEN: Opus review of the Stage 1.2 diff, sign-off on D-071 (cp_lin test
+  kept events), docs; `tests/upmix_v2_stage12.rs`. Stage 1.3 (game stereo with its own reverb / ERs, D-115) BUILT
+  2026-11-08 (D-180..D-185, `evidence/stage13-progress.md`): raw-mute rule (frame run + 3 ms time-domain window), decaying-
+  tail older content, frame sums over classifier bins; `tests/upmix_v2_stage13.rs`; OPEN: Opus review of the Stage 1.3 diff,
+  sign-off D-185 (cells outside the <= 0.1 gate), listening. Stage 1.4 (speech / dialogue) BUILT 2026-11-09 (D-195..D-197,
+  `evidence/speech-progress.md`): slow raw mute (hard-panned voices with their own reverb relocated), OPT-IN since the Opus
+  review found a D-028 regression (D-198: concurrent same-side binaural sound relocated); default = Stage 1.3; `tests/upmix_v2_speech.rs`;
+  OPEN: a concurrency detector before it can be default, re-review of D-198; binaural voices + reverb at DRR 0 and near-median
+  binaural relocated (DESIGN §7 limit 20). OPEN (earlier): Opus review of the Stage 1.2 diff, sign-off on D-071 (cp_lin test
   start-up exemption), D-082 (pan + panned reflection) and D-036 (matrix = bypass, median-plane mono), listening; Stages 2 (ambience keep/wrap: also removes the bed switching under
   binaural footsteps, D-070 limit 8) … 5.
 - **M3** Optional: virtual 5.1/7.1 device + WirePlumber per-stream routing, `hrtfctl install/status`.
@@ -38,6 +45,19 @@
     (node = default sink) "bypass" streams land on the node too, see D-040.
 - **M4** Polish: AVX-512 dispatch, quantum 64, docs, packaging.
 
+- 2026-12-14 pan image law (D-240..D-243): mild pans stay near the centre (`pan_center = 0.5`; 1.0 = old law). Open: Opus
+  review; class-5 front/back flips of two simultaneous pans (D-241 a); centre sound dragged by a panned / LF-heavy bed (D-243);
+  `hrtfctl fit` aspect for `pan_center`; owner listening in game.
+- 2026-11-09 crackle round 3: new DEFAULT `upmix_synth = "xfade"` (D-200..D-205; in-band edge 1.17/1.05/1.08, location as
+  bin, 1.21-1.29x CPU). NEXT: Opus review (tier A); B=64 residue / mechanism 1 (D-142); two-range FDL slots (CPU).
 - 2026-11-08 crackle (fast-pan / block-edge) fix: opt-in `upmix_synth = "bank"` (D-140; crackle gone, ~1.85x CPU, class-5
   mixtures worse), default `bin` unchanged. NEXT: owner listening A/B bin vs bank; research D-142 (causal min-phase per-bin
   gains + crossfade) or a better bank before `bank` can become the default; Opus review of the bank synthesis (tier A).
+- 2026-11-12 tray icon (D-210..D-213): crate `hrtf-tray` + installer/release changes done; unit-tested logic, headless run against a fake
+  StatusNotifierWatcher on a private bus. NEXT: Opus review; owner checks it live in Plasma (icons, menu, Enable/Disable, notification).
+
+## Owner direction (2026-12-14), not started
+- **Goal:** spatial audio convincing enough that a user turns their head or lifts the headset; beyond Windows Sonic / Atmos.
+- **Head tracking** from a webcam: OPTIONAL feature, off by default.
+- **True spatial source:** custom GE-Proton carrying our Wine spatial-audio patch (docs/SPATIAL-SOURCE.md, route B), changes submitted upstream. Wine is LGPL: keep the patch in a separate fork, not in this MIT repo. Check upstream contribution rules before submitting; owner approves each submission.
+- **Third-person listener oddness:** games bake the listener position/blend into what they send; 5.1+/objects do not undo it. Needs per-game investigation.

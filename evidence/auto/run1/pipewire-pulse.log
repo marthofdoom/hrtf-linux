@@ -1,0 +1,1 @@
+[E][14:50:24.770710] spa.dbus     | [          dbus.c:  333 impl_connection_get()] Failed to connect to session bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")

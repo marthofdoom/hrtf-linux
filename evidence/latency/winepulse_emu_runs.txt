@@ -1,0 +1,27 @@
+G=full P='' r=1: period 26.67 ms [full] write->sink-out latency p50 74.6 ms min 42.2 max 80.0; PA underflows 0 in 10 s 
+G=full P='' r=2: period 26.67 ms [full] write->sink-out latency p50 74.6 ms min 42.6 max 80.0; PA underflows 0 in 10 s 
+G=full P='' r=3: period 26.67 ms [full] write->sink-out latency p50 74.6 ms min 42.5 max 80.0; PA underflows 0 in 10 s 
+G=full P='pulse.min.req=48/48000' r=1: period 10.00 ms [full] write->sink-out latency p50 31.3 ms min 16.6 max 40.6; PA underflows 4 in 10 s 
+G=full P='pulse.min.req=48/48000' r=2: period 10.00 ms [full] write->sink-out latency p50 29.3 ms min 12.6 max 32.6; PA underflows 1 in 10 s 
+G=full P='pulse.min.req=48/48000' r=3: period 10.00 ms [full] write->sink-out latency p50 30.0 ms min 15.5 max 46.6; PA underflows 2 in 10 s 
+G=full P='pulse.min.req=48/48000 pulse.min.quantum=64/48000' r=1: period 10.00 ms [full] write->sink-out latency p50 35.3 ms min 19.3 max 48.0; PA underflows 5 in 10 s 
+G=full P='pulse.min.req=48/48000 pulse.min.quantum=64/48000' r=2: period 10.00 ms [full] write->sink-out latency p50 31.9 ms min 19.8 max 35.3; PA underflows 2 in 10 s 
+G=full P='pulse.min.req=48/48000 pulse.min.quantum=64/48000' r=3: period 10.00 ms [full] write->sink-out latency p50 34.6 ms min 23.3 max 42.0; PA underflows 2 in 10 s 
+G=full P='pulse.min.req=96/48000' r=1: period 20.00 ms [full] write->sink-out latency p50 57.3 ms min 33.3 max 60.0; PA underflows 0 in 10 s 
+G=full P='pulse.min.req=96/48000' r=2: period 20.00 ms [full] write->sink-out latency p50 57.3 ms min 34.4 max 60.0; PA underflows 0 in 10 s 
+G=full P='pulse.min.req=96/48000' r=3: period 20.00 ms [full] write->sink-out latency p50 57.3 ms min 34.6 max 60.0; PA underflows 0 in 10 s 
+G=two P='' r=1: period 26.67 ms [two] write->sink-out latency p50 58.6 ms min 30.3 max 64.0; PA underflows 1 in 10 s 
+G=two P='' r=2: period 26.67 ms [two] write->sink-out latency p50 58.6 ms min 26.6 max 64.0; PA underflows 1 in 10 s 
+G=two P='' r=3: period 26.67 ms [two] write->sink-out latency p50 58.6 ms min 26.5 max 64.0; PA underflows 0 in 10 s 
+G=two P='pulse.min.req=48/48000' r=1: period 10.00 ms [two] write->sink-out latency p50 28.6 ms min 9.9 max 33.3; PA underflows 4 in 10 s 
+G=two P='pulse.min.req=48/48000' r=2: period 10.00 ms [two] write->sink-out latency p50 27.3 ms min 11.3 max 30.7; PA underflows 4 in 10 s 
+G=two P='pulse.min.req=48/48000' r=3: period 10.00 ms [two] write->sink-out latency p50 28.0 ms min 9.9 max 31.3; PA underflows 4 in 10 s 
+G=two P='pulse.min.req=48/48000 pulse.min.quantum=64/48000' r=1: period 10.00 ms [two] write->sink-out latency p50 24.0 ms min 10.6 max 36.6; PA underflows 4 in 10 s 
+G=two P='pulse.min.req=48/48000 pulse.min.quantum=64/48000' r=2: period 10.00 ms [two] write->sink-out latency p50 39.3 ms min 10.0 max 52.0; PA underflows 5 in 10 s 
+G=two P='pulse.min.req=48/48000 pulse.min.quantum=64/48000' r=3: period 10.00 ms [two] write->sink-out latency p50 50.6 ms min 10.0 max 52.0; PA underflows 7 in 10 s 
+G=two P='pulse.min.req=96/48000' r=1: period 20.00 ms [two] write->sink-out latency p50 45.8 ms min 19.9 max 50.6; PA underflows 2 in 10 s 
+G=two P='pulse.min.req=96/48000' r=2: period 20.00 ms [two] write->sink-out latency p50 43.8 ms min 19.8 max 50.6; PA underflows 2 in 10 s 
+G=two P='pulse.min.req=96/48000' r=3: period 20.00 ms [two] write->sink-out latency p50 45.3 ms min 19.0 max 50.6; PA underflows 2 in 10 s 
+ 15:39:21 up 22:50,  1 user,  load average: 31.06, 39.16, 38.39
+
+[exited with code 0]

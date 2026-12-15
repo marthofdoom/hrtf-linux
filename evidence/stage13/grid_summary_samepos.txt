@@ -1,0 +1,13 @@
+hard pans (ILD>=18 dB): per B/kind: cells, mean kept before->after, cells >0.1 before->after; by DRR
+B=64 shot  : n 336 mean 0.198->0.002 >0.1 115->0 | DRR+12: 0.25->0.00 (max 0.01) DRR+6: 0.24->0.00 (max 0.01) DRR+0: 0.18->0.00 (max 0.01) DRR-6: 0.13->0.01 (max 0.04)
+B=64 step  : n 336 mean 0.154->0.001 >0.1 102->0 | DRR+12: 0.22->0.00 (max 0.02) DRR+6: 0.22->0.00 (max 0.02) DRR+0: 0.15->0.00 (max 0.01) DRR-6: 0.03->0.00 (max 0.00)
+B=128 shot  : n 336 mean 0.374->0.001 >0.1 171->0 | DRR+12: 0.40->0.00 (max 0.00) DRR+6: 0.40->0.00 (max 0.00) DRR+0: 0.38->0.00 (max 0.00) DRR-6: 0.32->0.00 (max 0.02)
+B=128 step  : n 336 mean 0.262->0.020 >0.1 198->41 | DRR+12: 0.37->0.04 (max 0.15) DRR+6: 0.35->0.03 (max 0.15) DRR+0: 0.23->0.01 (max 0.13) DRR-6: 0.10->0.00 (max 0.02)
+B=256 shot  : n 336 mean 0.576->0.004 >0.1 264->7 | DRR+12: 0.61->0.00 (max 0.00) DRR+6: 0.60->0.00 (max 0.00) DRR+0: 0.60->0.02 (max 0.37) DRR-6: 0.50->0.00 (max 0.07)
+B=256 step  : n 336 mean 0.387->0.006 >0.1 223->1 | DRR+12: 0.47->0.01 (max 0.09) DRR+6: 0.41->0.01 (max 0.11) DRR+0: 0.37->0.00 (max 0.02) DRR-6: 0.30->0.00 (max 0.01)
+non-hard pans: mean before->after
+B=64: n 480 mean 0.000->0.000, worse by >0.05: 0
+B=128: n 480 mean 0.002->0.002, worse by >0.05: 0
+B=256: n 480 mean 0.004->0.001, worse by >0.05: 0
+regressions > 0.05 (any pan):
+count by B/kind: Counter()

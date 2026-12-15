@@ -10,6 +10,9 @@
 #   BLOCK    renderer block (default 128)
 # Env: HRIR (default data/hrtf/MIT_KEMAR_normal_pinna.hrir), SYSTEMS (default "bypass upmix_on upmix_off"),
 #      EXTRA_RENDER_ARGS (appended to every `hrtfctl render`, e.g. future upmix flags), TAG (suffix of system names).
+#      PAN_CENTER (default 0.5, D-240): pan image law of the cp_lin pan TARGETS in the manifest; it must equal the
+#      renderer's pan_center (to test another value pass both, e.g. PAN_CENTER=1 EXTRA_RENDER_ARGS="--pan-center 1"
+#      = the pre-D-240 law and targets).
 # Output: OUTDIR/results/<system>.json and OUTDIR/results/report.md (tools/location_eval.py report).
 # Regression gate later:  tools/location_eval.py gate --baseline OLD/results/upmix_on.json --candidate NEW/results/upmix_on.json
 # Never touches PipeWire: offline renders only.
@@ -31,7 +34,8 @@ rate=$("$py" -c "import sys; sys.path.insert(0, '$here'); import hrir_tools as h
 "$ctl" render --layout mono --block "$block" --hrir "$hrir" "$out/imp_mono.wav" "$out/imp_mono_out.wav" 2>"$out/imp_mono.log"
 
 echo "== signals"
-"$py" "$here/make_game_stereo_signals.py" "$out/sig" --hrir "$hrir" --pres-eq-from "$out/imp_mono_out.wav"
+"$py" "$here/make_game_stereo_signals.py" "$out/sig" --hrir "$hrir" --pres-eq-from "$out/imp_mono_out.wav" \
+  --pan-center "${PAN_CENTER:-0.5}"
 "$py" "$here/location_eval.py" selftest "$out/sig"
 
 ids=$("$py" -c "import json; print(' '.join(i['id'] for i in json.load(open('$out/sig/manifest.json'))['items']))")

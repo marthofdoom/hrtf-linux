@@ -1,0 +1,19 @@
+hrtf-pw[info]: config /tmp/hlg/auto/iso/home/.config/hrtf-linux/hrtf.toml
+hrtf-pw[info]: HRIR /mnt/gaming/modlists/Projects/hrtf-linux/data/hrtf/MIT_KEMAR_normal_pinna.hrir
+hrtf-pw[info]: control socket /tmp/hlg/auto/iso/run/hrtf-linux/hrtf.sink.sock
+hrtf-pw[info]: format 48000 Hz, 8 ch [FL FR FC LFE RL RR SL SR] -> core 7.1 (exact)
+hrtf-pw[info]: playback Unconnected -> Connecting
+hrtf-pw[info]: capture Unconnected -> Connecting
+hrtf-pw[info]: node 'hrtf.sink' (HRTF Spatial Audio) up: sink auto [FL FR FC LFE RL RR SL SR], block 128, bypass false, output target hlg.null
+hrtf-pw[info]: playback Connecting -> Paused
+hrtf-pw[info]: capture Connecting -> Paused
+hrtf-pw[info]: playback negotiated: 48000 Hz, 2 ch
+hrtf-pw[info]: playback Paused -> Streaming
+hrtf-pw[info]: capture negotiated: 48000 Hz, 8 ch [FL FR FC LFE RL RR SL SR] (unchanged, engine kept)
+hrtf-pw[info]: capture Paused -> Streaming
+hrtf-pw[info]: HRIR /mnt/gaming/modlists/Projects/hrtf-linux/data/hrtf/MIT_KEMAR_normal_pinna.hrir prepared at 48000 Hz (821 taps, EQ 9175 taps) in 145 ms
+hrtf-pw[info]: engine gen 1 ready in 187 ms: block 128, upmix true, max quantum 8192, layout auto (content detected: stereo upmix | 5.1 | 7.1)
+hrtf-pw[WARN]: 9 cycles without a matching engine (plain passthrough) in the last second (total since start in status)
+hrtf-pw[info]: engine swapped in (gen 1), fading in
+hrtf-pw[info]: auto layout: content detected as 5.1 (1 mode changes since the engine started)
+hrtf-pw[info]: quantum 2048 (block 128)

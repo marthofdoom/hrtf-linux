@@ -1,0 +1,1130 @@
+# Pre-D-195 kept shares of the speech scenes (tests/upmix_v2_speech.rs probe sets), B|set|scene|kept.
+# Generated from evidence/speech/pre_*.txt (tree before D-195, 2026-11-09).
+64|pan|f0 120 Cp 0|0.000
+64|pan|f0 120 Cp 15|0.000
+64|pan|f0 120 Cp 30|0.000
+64|pan|f0 120 Cp -45|0.000
+64|pan|f0 120 Cp 60|0.000
+64|pan|f0 120 Cp 75|0.000
+64|pan|f0 120 Cp 90|0.000
+64|pan|f0 120 Lin 75|0.000
+64|pan|f0 120 X3d 30|0.000
+64|pan|f0 120 X3d -90|0.000
+64|pan|f0 210 Cp 0|0.000
+64|pan|f0 210 Cp 15|0.000
+64|pan|f0 210 Cp 30|0.000
+64|pan|f0 210 Cp -45|0.000
+64|pan|f0 210 Cp 60|0.000
+64|pan|f0 210 Cp 75|0.000
+64|pan|f0 210 Cp 90|0.000
+64|pan|f0 210 Lin 75|0.000
+64|pan|f0 210 X3d 30|0.000
+64|pan|f0 210 X3d -90|0.000
+128|pan|f0 120 Cp 0|0.000
+128|pan|f0 120 Cp 15|0.000
+128|pan|f0 120 Cp 30|0.000
+128|pan|f0 120 Cp -45|0.000
+128|pan|f0 120 Cp 60|0.000
+128|pan|f0 120 Cp 75|0.000
+128|pan|f0 120 Cp 90|0.000
+128|pan|f0 120 Lin 75|0.000
+128|pan|f0 120 X3d 30|0.000
+128|pan|f0 120 X3d -90|0.000
+128|pan|f0 210 Cp 0|0.000
+128|pan|f0 210 Cp 15|0.000
+128|pan|f0 210 Cp 30|0.000
+128|pan|f0 210 Cp -45|0.000
+128|pan|f0 210 Cp 60|0.000
+128|pan|f0 210 Cp 75|0.000
+128|pan|f0 210 Cp 90|0.000
+128|pan|f0 210 Lin 75|0.000
+128|pan|f0 210 X3d 30|0.000
+128|pan|f0 210 X3d -90|0.000
+256|pan|f0 120 Cp 0|0.000
+256|pan|f0 120 Cp 15|0.000
+256|pan|f0 120 Cp 30|0.000
+256|pan|f0 120 Cp -45|0.000
+256|pan|f0 120 Cp 60|0.000
+256|pan|f0 120 Cp 75|0.000
+256|pan|f0 120 Cp 90|0.000
+256|pan|f0 120 Lin 75|0.000
+256|pan|f0 120 X3d 30|0.000
+256|pan|f0 120 X3d -90|0.000
+256|pan|f0 210 Cp 0|0.000
+256|pan|f0 210 Cp 15|0.000
+256|pan|f0 210 Cp 30|0.000
+256|pan|f0 210 Cp -45|0.000
+256|pan|f0 210 Cp 60|0.000
+256|pan|f0 210 Cp 75|0.000
+256|pan|f0 210 Cp 90|0.000
+256|pan|f0 210 Lin 75|0.000
+256|pan|f0 210 X3d 30|0.000
+256|pan|f0 210 X3d -90|0.000
+64|panrev|Cp 0 Diffuse pre0 drr12|0.000
+64|panrev|Cp 0 Diffuse pre0 drr6|0.000
+64|panrev|Cp 0 Diffuse pre0 drr0|0.013
+64|panrev|Cp 0 Diffuse pre0 drr-6|0.042
+64|panrev|Cp 0 Diffuse pre5 drr12|0.000
+64|panrev|Cp 0 Diffuse pre5 drr6|0.000
+64|panrev|Cp 0 Diffuse pre5 drr0|0.023
+64|panrev|Cp 0 Diffuse pre5 drr-6|0.118
+64|panrev|Cp 0 Diffuse pre20 drr12|0.000
+64|panrev|Cp 0 Diffuse pre20 drr6|0.000
+64|panrev|Cp 0 Diffuse pre20 drr0|0.000
+64|panrev|Cp 0 Diffuse pre20 drr-6|0.200
+64|panrev|Cp 0 SamePos pre0 drr12|0.000
+64|panrev|Cp 0 SamePos pre0 drr6|0.000
+64|panrev|Cp 0 SamePos pre0 drr0|0.000
+64|panrev|Cp 0 SamePos pre0 drr-6|0.000
+64|panrev|Cp 0 SamePos pre5 drr12|0.000
+64|panrev|Cp 0 SamePos pre5 drr6|0.000
+64|panrev|Cp 0 SamePos pre5 drr0|0.000
+64|panrev|Cp 0 SamePos pre5 drr-6|0.000
+64|panrev|Cp 0 SamePos pre20 drr12|0.000
+64|panrev|Cp 0 SamePos pre20 drr6|0.000
+64|panrev|Cp 0 SamePos pre20 drr0|0.000
+64|panrev|Cp 0 SamePos pre20 drr-6|0.000
+64|panrev|Cp 0 bed-25|0.000
+64|panrev|Cp 0 Diffuse pre5 drr6 bed-25|0.000
+64|panrev|Cp 0 bed-15|0.000
+64|panrev|Cp 0 Diffuse pre5 drr6 bed-15|0.000
+64|panrev|Cp 0 bed-10|0.000
+64|panrev|Cp 0 Diffuse pre5 drr6 bed-10|0.000
+64|panrev|Cp 30 Diffuse pre0 drr12|0.000
+64|panrev|Cp 30 Diffuse pre0 drr6|0.000
+64|panrev|Cp 30 Diffuse pre0 drr0|0.019
+64|panrev|Cp 30 Diffuse pre0 drr-6|0.043
+64|panrev|Cp 30 Diffuse pre5 drr12|0.000
+64|panrev|Cp 30 Diffuse pre5 drr6|0.000
+64|panrev|Cp 30 Diffuse pre5 drr0|0.016
+64|panrev|Cp 30 Diffuse pre5 drr-6|0.284
+64|panrev|Cp 30 Diffuse pre20 drr12|0.000
+64|panrev|Cp 30 Diffuse pre20 drr6|0.155
+64|panrev|Cp 30 Diffuse pre20 drr0|0.000
+64|panrev|Cp 30 Diffuse pre20 drr-6|0.235
+64|panrev|Cp 30 SamePos pre0 drr12|0.000
+64|panrev|Cp 30 SamePos pre0 drr6|0.000
+64|panrev|Cp 30 SamePos pre0 drr0|0.000
+64|panrev|Cp 30 SamePos pre0 drr-6|0.000
+64|panrev|Cp 30 SamePos pre5 drr12|0.000
+64|panrev|Cp 30 SamePos pre5 drr6|0.000
+64|panrev|Cp 30 SamePos pre5 drr0|0.000
+64|panrev|Cp 30 SamePos pre5 drr-6|0.000
+64|panrev|Cp 30 SamePos pre20 drr12|0.000
+64|panrev|Cp 30 SamePos pre20 drr6|0.000
+64|panrev|Cp 30 SamePos pre20 drr0|0.000
+64|panrev|Cp 30 SamePos pre20 drr-6|0.000
+64|panrev|Cp 30 bed-25|0.000
+64|panrev|Cp 30 Diffuse pre5 drr6 bed-25|0.000
+64|panrev|Cp 30 bed-15|0.000
+64|panrev|Cp 30 Diffuse pre5 drr6 bed-15|0.000
+64|panrev|Cp 30 bed-10|0.000
+64|panrev|Cp 30 Diffuse pre5 drr6 bed-10|0.000
+64|panrev|Cp 60 Diffuse pre0 drr12|0.000
+64|panrev|Cp 60 Diffuse pre0 drr6|0.000
+64|panrev|Cp 60 Diffuse pre0 drr0|0.220
+64|panrev|Cp 60 Diffuse pre0 drr-6|0.316
+64|panrev|Cp 60 Diffuse pre5 drr12|0.000
+64|panrev|Cp 60 Diffuse pre5 drr6|0.000
+64|panrev|Cp 60 Diffuse pre5 drr0|0.306
+64|panrev|Cp 60 Diffuse pre5 drr-6|0.368
+64|panrev|Cp 60 Diffuse pre20 drr12|0.000
+64|panrev|Cp 60 Diffuse pre20 drr6|0.236
+64|panrev|Cp 60 Diffuse pre20 drr0|0.255
+64|panrev|Cp 60 Diffuse pre20 drr-6|0.319
+64|panrev|Cp 60 SamePos pre0 drr12|0.066
+64|panrev|Cp 60 SamePos pre0 drr6|0.068
+64|panrev|Cp 60 SamePos pre0 drr0|0.053
+64|panrev|Cp 60 SamePos pre0 drr-6|0.000
+64|panrev|Cp 60 SamePos pre5 drr12|0.035
+64|panrev|Cp 60 SamePos pre5 drr6|0.027
+64|panrev|Cp 60 SamePos pre5 drr0|0.000
+64|panrev|Cp 60 SamePos pre5 drr-6|0.000
+64|panrev|Cp 60 SamePos pre20 drr12|0.000
+64|panrev|Cp 60 SamePos pre20 drr6|0.000
+64|panrev|Cp 60 SamePos pre20 drr0|0.000
+64|panrev|Cp 60 SamePos pre20 drr-6|0.000
+64|panrev|Cp 60 bed-25|0.000
+64|panrev|Cp 60 Diffuse pre5 drr6 bed-25|0.000
+64|panrev|Cp 60 bed-15|0.000
+64|panrev|Cp 60 Diffuse pre5 drr6 bed-15|0.000
+64|panrev|Cp 60 bed-10|0.000
+64|panrev|Cp 60 Diffuse pre5 drr6 bed-10|0.000
+64|panrev|Lin 75 Diffuse pre0 drr12|0.250
+64|panrev|Lin 75 Diffuse pre0 drr6|0.357
+64|panrev|Lin 75 Diffuse pre0 drr0|0.382
+64|panrev|Lin 75 Diffuse pre0 drr-6|0.387
+64|panrev|Lin 75 Diffuse pre5 drr12|0.267
+64|panrev|Lin 75 Diffuse pre5 drr6|0.349
+64|panrev|Lin 75 Diffuse pre5 drr0|0.348
+64|panrev|Lin 75 Diffuse pre5 drr-6|0.356
+64|panrev|Lin 75 Diffuse pre20 drr12|0.193
+64|panrev|Lin 75 Diffuse pre20 drr6|0.334
+64|panrev|Lin 75 Diffuse pre20 drr0|0.352
+64|panrev|Lin 75 Diffuse pre20 drr-6|0.288
+64|panrev|Lin 75 SamePos pre0 drr12|0.060
+64|panrev|Lin 75 SamePos pre0 drr6|0.078
+64|panrev|Lin 75 SamePos pre0 drr0|0.125
+64|panrev|Lin 75 SamePos pre0 drr-6|0.339
+64|panrev|Lin 75 SamePos pre5 drr12|0.406
+64|panrev|Lin 75 SamePos pre5 drr6|0.419
+64|panrev|Lin 75 SamePos pre5 drr0|0.039
+64|panrev|Lin 75 SamePos pre5 drr-6|0.000
+64|panrev|Lin 75 SamePos pre20 drr12|0.000
+64|panrev|Lin 75 SamePos pre20 drr6|0.000
+64|panrev|Lin 75 SamePos pre20 drr0|0.000
+64|panrev|Lin 75 SamePos pre20 drr-6|0.000
+64|panrev|Lin 75 bed-25|0.000
+64|panrev|Lin 75 Diffuse pre5 drr6 bed-25|0.346
+64|panrev|Lin 75 bed-15|0.000
+64|panrev|Lin 75 Diffuse pre5 drr6 bed-15|0.324
+64|panrev|Lin 75 bed-10|0.000
+64|panrev|Lin 75 Diffuse pre5 drr6 bed-10|0.269
+64|panrev|X3d 90 Diffuse pre0 drr12|0.356
+64|panrev|X3d 90 Diffuse pre0 drr6|0.381
+64|panrev|X3d 90 Diffuse pre0 drr0|0.396
+64|panrev|X3d 90 Diffuse pre0 drr-6|0.406
+64|panrev|X3d 90 Diffuse pre5 drr12|0.313
+64|panrev|X3d 90 Diffuse pre5 drr6|0.316
+64|panrev|X3d 90 Diffuse pre5 drr0|0.329
+64|panrev|X3d 90 Diffuse pre5 drr-6|0.359
+64|panrev|X3d 90 Diffuse pre20 drr12|0.388
+64|panrev|X3d 90 Diffuse pre20 drr6|0.362
+64|panrev|X3d 90 Diffuse pre20 drr0|0.362
+64|panrev|X3d 90 Diffuse pre20 drr-6|0.369
+64|panrev|X3d 90 SamePos pre0 drr12|0.328
+64|panrev|X3d 90 SamePos pre0 drr6|0.156
+64|panrev|X3d 90 SamePos pre0 drr0|0.667
+64|panrev|X3d 90 SamePos pre0 drr-6|0.669
+64|panrev|X3d 90 SamePos pre5 drr12|0.631
+64|panrev|X3d 90 SamePos pre5 drr6|0.702
+64|panrev|X3d 90 SamePos pre5 drr0|0.727
+64|panrev|X3d 90 SamePos pre5 drr-6|0.727
+64|panrev|X3d 90 SamePos pre20 drr12|0.054
+64|panrev|X3d 90 SamePos pre20 drr6|0.062
+64|panrev|X3d 90 SamePos pre20 drr0|0.114
+64|panrev|X3d 90 SamePos pre20 drr-6|0.176
+64|panrev|X3d 90 bed-25|0.000
+64|panrev|X3d 90 Diffuse pre5 drr6 bed-25|0.315
+64|panrev|X3d 90 bed-15|0.000
+64|panrev|X3d 90 Diffuse pre5 drr6 bed-15|0.276
+64|panrev|X3d 90 bed-10|0.000
+64|panrev|X3d 90 Diffuse pre5 drr6 bed-10|0.277
+64|panrev|f0 210 Lin 75 Diffuse pre5 drr12|0.120
+64|panrev|f0 210 Lin 75 Diffuse pre5 drr6|0.126
+64|panrev|f0 210 Lin 75 SamePos pre5 drr6|0.542
+64|panrev|f0 210 Lin 75 SamePos pre0 drr12|0.453
+64|panrev|f0 210 X3d 90 Diffuse pre5 drr12|0.387
+64|panrev|f0 210 X3d 90 Diffuse pre5 drr6|0.422
+64|panrev|f0 210 X3d 90 SamePos pre5 drr6|0.694
+64|panrev|f0 210 X3d 90 SamePos pre0 drr12|0.797
+128|panrev|Cp 0 Diffuse pre0 drr12|0.000
+128|panrev|Cp 0 Diffuse pre0 drr6|0.000
+128|panrev|Cp 0 Diffuse pre0 drr0|0.026
+128|panrev|Cp 0 Diffuse pre0 drr-6|0.116
+128|panrev|Cp 0 Diffuse pre5 drr12|0.000
+128|panrev|Cp 0 Diffuse pre5 drr6|0.000
+128|panrev|Cp 0 Diffuse pre5 drr0|0.116
+128|panrev|Cp 0 Diffuse pre5 drr-6|0.225
+128|panrev|Cp 0 Diffuse pre20 drr12|0.000
+128|panrev|Cp 0 Diffuse pre20 drr6|0.000
+128|panrev|Cp 0 Diffuse pre20 drr0|0.000
+128|panrev|Cp 0 Diffuse pre20 drr-6|0.164
+128|panrev|Cp 0 SamePos pre0 drr12|0.000
+128|panrev|Cp 0 SamePos pre0 drr6|0.000
+128|panrev|Cp 0 SamePos pre0 drr0|0.000
+128|panrev|Cp 0 SamePos pre0 drr-6|0.000
+128|panrev|Cp 0 SamePos pre5 drr12|0.000
+128|panrev|Cp 0 SamePos pre5 drr6|0.000
+128|panrev|Cp 0 SamePos pre5 drr0|0.000
+128|panrev|Cp 0 SamePos pre5 drr-6|0.000
+128|panrev|Cp 0 SamePos pre20 drr12|0.000
+128|panrev|Cp 0 SamePos pre20 drr6|0.000
+128|panrev|Cp 0 SamePos pre20 drr0|0.000
+128|panrev|Cp 0 SamePos pre20 drr-6|0.000
+128|panrev|Cp 0 bed-25|0.000
+128|panrev|Cp 0 Diffuse pre5 drr6 bed-25|0.000
+128|panrev|Cp 0 bed-15|0.000
+128|panrev|Cp 0 Diffuse pre5 drr6 bed-15|0.000
+128|panrev|Cp 0 bed-10|0.000
+128|panrev|Cp 0 Diffuse pre5 drr6 bed-10|0.000
+128|panrev|Cp 30 Diffuse pre0 drr12|0.000
+128|panrev|Cp 30 Diffuse pre0 drr6|0.000
+128|panrev|Cp 30 Diffuse pre0 drr0|0.024
+128|panrev|Cp 30 Diffuse pre0 drr-6|0.128
+128|panrev|Cp 30 Diffuse pre5 drr12|0.000
+128|panrev|Cp 30 Diffuse pre5 drr6|0.000
+128|panrev|Cp 30 Diffuse pre5 drr0|0.104
+128|panrev|Cp 30 Diffuse pre5 drr-6|0.306
+128|panrev|Cp 30 Diffuse pre20 drr12|0.000
+128|panrev|Cp 30 Diffuse pre20 drr6|0.162
+128|panrev|Cp 30 Diffuse pre20 drr0|0.000
+128|panrev|Cp 30 Diffuse pre20 drr-6|0.219
+128|panrev|Cp 30 SamePos pre0 drr12|0.000
+128|panrev|Cp 30 SamePos pre0 drr6|0.061
+128|panrev|Cp 30 SamePos pre0 drr0|0.054
+128|panrev|Cp 30 SamePos pre0 drr-6|0.000
+128|panrev|Cp 30 SamePos pre5 drr12|0.000
+128|panrev|Cp 30 SamePos pre5 drr6|0.000
+128|panrev|Cp 30 SamePos pre5 drr0|0.000
+128|panrev|Cp 30 SamePos pre5 drr-6|0.000
+128|panrev|Cp 30 SamePos pre20 drr12|0.000
+128|panrev|Cp 30 SamePos pre20 drr6|0.000
+128|panrev|Cp 30 SamePos pre20 drr0|0.000
+128|panrev|Cp 30 SamePos pre20 drr-6|0.000
+128|panrev|Cp 30 bed-25|0.000
+128|panrev|Cp 30 Diffuse pre5 drr6 bed-25|0.000
+128|panrev|Cp 30 bed-15|0.000
+128|panrev|Cp 30 Diffuse pre5 drr6 bed-15|0.000
+128|panrev|Cp 30 bed-10|0.000
+128|panrev|Cp 30 Diffuse pre5 drr6 bed-10|0.000
+128|panrev|Cp 60 Diffuse pre0 drr12|0.000
+128|panrev|Cp 60 Diffuse pre0 drr6|0.000
+128|panrev|Cp 60 Diffuse pre0 drr0|0.238
+128|panrev|Cp 60 Diffuse pre0 drr-6|0.277
+128|panrev|Cp 60 Diffuse pre5 drr12|0.000
+128|panrev|Cp 60 Diffuse pre5 drr6|0.000
+128|panrev|Cp 60 Diffuse pre5 drr0|0.299
+128|panrev|Cp 60 Diffuse pre5 drr-6|0.318
+128|panrev|Cp 60 Diffuse pre20 drr12|0.000
+128|panrev|Cp 60 Diffuse pre20 drr6|0.181
+128|panrev|Cp 60 Diffuse pre20 drr0|0.262
+128|panrev|Cp 60 Diffuse pre20 drr-6|0.274
+128|panrev|Cp 60 SamePos pre0 drr12|0.106
+128|panrev|Cp 60 SamePos pre0 drr6|0.121
+128|panrev|Cp 60 SamePos pre0 drr0|0.115
+128|panrev|Cp 60 SamePos pre0 drr-6|0.000
+128|panrev|Cp 60 SamePos pre5 drr12|0.074
+128|panrev|Cp 60 SamePos pre5 drr6|0.067
+128|panrev|Cp 60 SamePos pre5 drr0|0.041
+128|panrev|Cp 60 SamePos pre5 drr-6|0.000
+128|panrev|Cp 60 SamePos pre20 drr12|0.000
+128|panrev|Cp 60 SamePos pre20 drr6|0.000
+128|panrev|Cp 60 SamePos pre20 drr0|0.000
+128|panrev|Cp 60 SamePos pre20 drr-6|0.000
+128|panrev|Cp 60 bed-25|0.000
+128|panrev|Cp 60 Diffuse pre5 drr6 bed-25|0.000
+128|panrev|Cp 60 bed-15|0.000
+128|panrev|Cp 60 Diffuse pre5 drr6 bed-15|0.000
+128|panrev|Cp 60 bed-10|0.000
+128|panrev|Cp 60 Diffuse pre5 drr6 bed-10|0.000
+128|panrev|Lin 75 Diffuse pre0 drr12|0.225
+128|panrev|Lin 75 Diffuse pre0 drr6|0.287
+128|panrev|Lin 75 Diffuse pre0 drr0|0.316
+128|panrev|Lin 75 Diffuse pre0 drr-6|0.306
+128|panrev|Lin 75 Diffuse pre5 drr12|0.226
+128|panrev|Lin 75 Diffuse pre5 drr6|0.265
+128|panrev|Lin 75 Diffuse pre5 drr0|0.318
+128|panrev|Lin 75 Diffuse pre5 drr-6|0.322
+128|panrev|Lin 75 Diffuse pre20 drr12|0.163
+128|panrev|Lin 75 Diffuse pre20 drr6|0.282
+128|panrev|Lin 75 Diffuse pre20 drr0|0.294
+128|panrev|Lin 75 Diffuse pre20 drr-6|0.218
+128|panrev|Lin 75 SamePos pre0 drr12|0.159
+128|panrev|Lin 75 SamePos pre0 drr6|0.108
+128|panrev|Lin 75 SamePos pre0 drr0|0.134
+128|panrev|Lin 75 SamePos pre0 drr-6|0.320
+128|panrev|Lin 75 SamePos pre5 drr12|0.415
+128|panrev|Lin 75 SamePos pre5 drr6|0.431
+128|panrev|Lin 75 SamePos pre5 drr0|0.083
+128|panrev|Lin 75 SamePos pre5 drr-6|0.085
+128|panrev|Lin 75 SamePos pre20 drr12|0.000
+128|panrev|Lin 75 SamePos pre20 drr6|0.000
+128|panrev|Lin 75 SamePos pre20 drr0|0.000
+128|panrev|Lin 75 SamePos pre20 drr-6|0.000
+128|panrev|Lin 75 bed-25|0.000
+128|panrev|Lin 75 Diffuse pre5 drr6 bed-25|0.270
+128|panrev|Lin 75 bed-15|0.000
+128|panrev|Lin 75 Diffuse pre5 drr6 bed-15|0.243
+128|panrev|Lin 75 bed-10|0.000
+128|panrev|Lin 75 Diffuse pre5 drr6 bed-10|0.191
+128|panrev|X3d 90 Diffuse pre0 drr12|0.286
+128|panrev|X3d 90 Diffuse pre0 drr6|0.300
+128|panrev|X3d 90 Diffuse pre0 drr0|0.305
+128|panrev|X3d 90 Diffuse pre0 drr-6|0.309
+128|panrev|X3d 90 Diffuse pre5 drr12|0.308
+128|panrev|X3d 90 Diffuse pre5 drr6|0.323
+128|panrev|X3d 90 Diffuse pre5 drr0|0.284
+128|panrev|X3d 90 Diffuse pre5 drr-6|0.317
+128|panrev|X3d 90 Diffuse pre20 drr12|0.337
+128|panrev|X3d 90 Diffuse pre20 drr6|0.324
+128|panrev|X3d 90 Diffuse pre20 drr0|0.295
+128|panrev|X3d 90 Diffuse pre20 drr-6|0.256
+128|panrev|X3d 90 SamePos pre0 drr12|0.539
+128|panrev|X3d 90 SamePos pre0 drr6|0.459
+128|panrev|X3d 90 SamePos pre0 drr0|0.637
+128|panrev|X3d 90 SamePos pre0 drr-6|0.673
+128|panrev|X3d 90 SamePos pre5 drr12|0.673
+128|panrev|X3d 90 SamePos pre5 drr6|0.718
+128|panrev|X3d 90 SamePos pre5 drr0|0.737
+128|panrev|X3d 90 SamePos pre5 drr-6|0.748
+128|panrev|X3d 90 SamePos pre20 drr12|0.097
+128|panrev|X3d 90 SamePos pre20 drr6|0.102
+128|panrev|X3d 90 SamePos pre20 drr0|0.147
+128|panrev|X3d 90 SamePos pre20 drr-6|0.204
+128|panrev|X3d 90 bed-25|0.000
+128|panrev|X3d 90 Diffuse pre5 drr6 bed-25|0.316
+128|panrev|X3d 90 bed-15|0.000
+128|panrev|X3d 90 Diffuse pre5 drr6 bed-15|0.283
+128|panrev|X3d 90 bed-10|0.000
+128|panrev|X3d 90 Diffuse pre5 drr6 bed-10|0.262
+128|panrev|f0 210 Lin 75 Diffuse pre5 drr12|0.297
+128|panrev|f0 210 Lin 75 Diffuse pre5 drr6|0.447
+128|panrev|f0 210 Lin 75 SamePos pre5 drr6|0.351
+128|panrev|f0 210 Lin 75 SamePos pre0 drr12|0.537
+128|panrev|f0 210 X3d 90 Diffuse pre5 drr12|0.818
+128|panrev|f0 210 X3d 90 Diffuse pre5 drr6|0.832
+128|panrev|f0 210 X3d 90 SamePos pre5 drr6|0.698
+128|panrev|f0 210 X3d 90 SamePos pre0 drr12|0.851
+256|panrev|Cp 0 Diffuse pre0 drr12|0.000
+256|panrev|Cp 0 Diffuse pre0 drr6|0.000
+256|panrev|Cp 0 Diffuse pre0 drr0|0.027
+256|panrev|Cp 0 Diffuse pre0 drr-6|0.157
+256|panrev|Cp 0 Diffuse pre5 drr12|0.000
+256|panrev|Cp 0 Diffuse pre5 drr6|0.000
+256|panrev|Cp 0 Diffuse pre5 drr0|0.152
+256|panrev|Cp 0 Diffuse pre5 drr-6|0.278
+256|panrev|Cp 0 Diffuse pre20 drr12|0.000
+256|panrev|Cp 0 Diffuse pre20 drr6|0.000
+256|panrev|Cp 0 Diffuse pre20 drr0|0.000
+256|panrev|Cp 0 Diffuse pre20 drr-6|0.041
+256|panrev|Cp 0 SamePos pre0 drr12|0.000
+256|panrev|Cp 0 SamePos pre0 drr6|0.000
+256|panrev|Cp 0 SamePos pre0 drr0|0.000
+256|panrev|Cp 0 SamePos pre0 drr-6|0.000
+256|panrev|Cp 0 SamePos pre5 drr12|0.000
+256|panrev|Cp 0 SamePos pre5 drr6|0.000
+256|panrev|Cp 0 SamePos pre5 drr0|0.000
+256|panrev|Cp 0 SamePos pre5 drr-6|0.000
+256|panrev|Cp 0 SamePos pre20 drr12|0.000
+256|panrev|Cp 0 SamePos pre20 drr6|0.000
+256|panrev|Cp 0 SamePos pre20 drr0|0.000
+256|panrev|Cp 0 SamePos pre20 drr-6|0.000
+256|panrev|Cp 0 bed-25|0.000
+256|panrev|Cp 0 Diffuse pre5 drr6 bed-25|0.000
+256|panrev|Cp 0 bed-15|0.000
+256|panrev|Cp 0 Diffuse pre5 drr6 bed-15|0.000
+256|panrev|Cp 0 bed-10|0.000
+256|panrev|Cp 0 Diffuse pre5 drr6 bed-10|0.000
+256|panrev|Cp 30 Diffuse pre0 drr12|0.000
+256|panrev|Cp 30 Diffuse pre0 drr6|0.000
+256|panrev|Cp 30 Diffuse pre0 drr0|0.051
+256|panrev|Cp 30 Diffuse pre0 drr-6|0.151
+256|panrev|Cp 30 Diffuse pre5 drr12|0.000
+256|panrev|Cp 30 Diffuse pre5 drr6|0.000
+256|panrev|Cp 30 Diffuse pre5 drr0|0.153
+256|panrev|Cp 30 Diffuse pre5 drr-6|0.247
+256|panrev|Cp 30 Diffuse pre20 drr12|0.000
+256|panrev|Cp 30 Diffuse pre20 drr6|0.000
+256|panrev|Cp 30 Diffuse pre20 drr0|0.000
+256|panrev|Cp 30 Diffuse pre20 drr-6|0.046
+256|panrev|Cp 30 SamePos pre0 drr12|0.046
+256|panrev|Cp 30 SamePos pre0 drr6|0.067
+256|panrev|Cp 30 SamePos pre0 drr0|0.061
+256|panrev|Cp 30 SamePos pre0 drr-6|0.000
+256|panrev|Cp 30 SamePos pre5 drr12|0.000
+256|panrev|Cp 30 SamePos pre5 drr6|0.000
+256|panrev|Cp 30 SamePos pre5 drr0|0.000
+256|panrev|Cp 30 SamePos pre5 drr-6|0.000
+256|panrev|Cp 30 SamePos pre20 drr12|0.000
+256|panrev|Cp 30 SamePos pre20 drr6|0.000
+256|panrev|Cp 30 SamePos pre20 drr0|0.000
+256|panrev|Cp 30 SamePos pre20 drr-6|0.000
+256|panrev|Cp 30 bed-25|0.000
+256|panrev|Cp 30 Diffuse pre5 drr6 bed-25|0.000
+256|panrev|Cp 30 bed-15|0.000
+256|panrev|Cp 30 Diffuse pre5 drr6 bed-15|0.000
+256|panrev|Cp 30 bed-10|0.000
+256|panrev|Cp 30 Diffuse pre5 drr6 bed-10|0.000
+256|panrev|Cp 60 Diffuse pre0 drr12|0.000
+256|panrev|Cp 60 Diffuse pre0 drr6|0.000
+256|panrev|Cp 60 Diffuse pre0 drr0|0.104
+256|panrev|Cp 60 Diffuse pre0 drr-6|0.114
+256|panrev|Cp 60 Diffuse pre5 drr12|0.000
+256|panrev|Cp 60 Diffuse pre5 drr6|0.000
+256|panrev|Cp 60 Diffuse pre5 drr0|0.167
+256|panrev|Cp 60 Diffuse pre5 drr-6|0.177
+256|panrev|Cp 60 Diffuse pre20 drr12|0.000
+256|panrev|Cp 60 Diffuse pre20 drr6|0.000
+256|panrev|Cp 60 Diffuse pre20 drr0|0.171
+256|panrev|Cp 60 Diffuse pre20 drr-6|0.076
+256|panrev|Cp 60 SamePos pre0 drr12|0.125
+256|panrev|Cp 60 SamePos pre0 drr6|0.136
+256|panrev|Cp 60 SamePos pre0 drr0|0.138
+256|panrev|Cp 60 SamePos pre0 drr-6|0.000
+256|panrev|Cp 60 SamePos pre5 drr12|0.074
+256|panrev|Cp 60 SamePos pre5 drr6|0.067
+256|panrev|Cp 60 SamePos pre5 drr0|0.048
+256|panrev|Cp 60 SamePos pre5 drr-6|0.000
+256|panrev|Cp 60 SamePos pre20 drr12|0.000
+256|panrev|Cp 60 SamePos pre20 drr6|0.000
+256|panrev|Cp 60 SamePos pre20 drr0|0.000
+256|panrev|Cp 60 SamePos pre20 drr-6|0.000
+256|panrev|Cp 60 bed-25|0.000
+256|panrev|Cp 60 Diffuse pre5 drr6 bed-25|0.000
+256|panrev|Cp 60 bed-15|0.000
+256|panrev|Cp 60 Diffuse pre5 drr6 bed-15|0.000
+256|panrev|Cp 60 bed-10|0.000
+256|panrev|Cp 60 Diffuse pre5 drr6 bed-10|0.000
+256|panrev|Lin 75 Diffuse pre0 drr12|0.213
+256|panrev|Lin 75 Diffuse pre0 drr6|0.260
+256|panrev|Lin 75 Diffuse pre0 drr0|0.204
+256|panrev|Lin 75 Diffuse pre0 drr-6|0.130
+256|panrev|Lin 75 Diffuse pre5 drr12|0.117
+256|panrev|Lin 75 Diffuse pre5 drr6|0.112
+256|panrev|Lin 75 Diffuse pre5 drr0|0.073
+256|panrev|Lin 75 Diffuse pre5 drr-6|0.231
+256|panrev|Lin 75 Diffuse pre20 drr12|0.017
+256|panrev|Lin 75 Diffuse pre20 drr6|0.181
+256|panrev|Lin 75 Diffuse pre20 drr0|0.217
+256|panrev|Lin 75 Diffuse pre20 drr-6|0.115
+256|panrev|Lin 75 SamePos pre0 drr12|0.113
+256|panrev|Lin 75 SamePos pre0 drr6|0.124
+256|panrev|Lin 75 SamePos pre0 drr0|0.166
+256|panrev|Lin 75 SamePos pre0 drr-6|0.370
+256|panrev|Lin 75 SamePos pre5 drr12|0.208
+256|panrev|Lin 75 SamePos pre5 drr6|0.092
+256|panrev|Lin 75 SamePos pre5 drr0|0.073
+256|panrev|Lin 75 SamePos pre5 drr-6|0.081
+256|panrev|Lin 75 SamePos pre20 drr12|0.000
+256|panrev|Lin 75 SamePos pre20 drr6|0.000
+256|panrev|Lin 75 SamePos pre20 drr0|0.000
+256|panrev|Lin 75 SamePos pre20 drr-6|0.016
+256|panrev|Lin 75 bed-25|0.000
+256|panrev|Lin 75 Diffuse pre5 drr6 bed-25|0.105
+256|panrev|Lin 75 bed-15|0.000
+256|panrev|Lin 75 Diffuse pre5 drr6 bed-15|0.040
+256|panrev|Lin 75 bed-10|0.000
+256|panrev|Lin 75 Diffuse pre5 drr6 bed-10|0.017
+256|panrev|X3d 90 Diffuse pre0 drr12|0.442
+256|panrev|X3d 90 Diffuse pre0 drr6|0.177
+256|panrev|X3d 90 Diffuse pre0 drr0|0.212
+256|panrev|X3d 90 Diffuse pre0 drr-6|0.239
+256|panrev|X3d 90 Diffuse pre5 drr12|0.179
+256|panrev|X3d 90 Diffuse pre5 drr6|0.162
+256|panrev|X3d 90 Diffuse pre5 drr0|0.086
+256|panrev|X3d 90 Diffuse pre5 drr-6|0.227
+256|panrev|X3d 90 Diffuse pre20 drr12|0.290
+256|panrev|X3d 90 Diffuse pre20 drr6|0.296
+256|panrev|X3d 90 Diffuse pre20 drr0|0.257
+256|panrev|X3d 90 Diffuse pre20 drr-6|0.145
+256|panrev|X3d 90 SamePos pre0 drr12|0.517
+256|panrev|X3d 90 SamePos pre0 drr6|0.529
+256|panrev|X3d 90 SamePos pre0 drr0|0.756
+256|panrev|X3d 90 SamePos pre0 drr-6|0.764
+256|panrev|X3d 90 SamePos pre5 drr12|0.619
+256|panrev|X3d 90 SamePos pre5 drr6|0.642
+256|panrev|X3d 90 SamePos pre5 drr0|0.665
+256|panrev|X3d 90 SamePos pre5 drr-6|0.710
+256|panrev|X3d 90 SamePos pre20 drr12|0.005
+256|panrev|X3d 90 SamePos pre20 drr6|0.043
+256|panrev|X3d 90 SamePos pre20 drr0|0.178
+256|panrev|X3d 90 SamePos pre20 drr-6|0.243
+256|panrev|X3d 90 bed-25|0.001
+256|panrev|X3d 90 Diffuse pre5 drr6 bed-25|0.144
+256|panrev|X3d 90 bed-15|0.000
+256|panrev|X3d 90 Diffuse pre5 drr6 bed-15|0.077
+256|panrev|X3d 90 bed-10|0.000
+256|panrev|X3d 90 Diffuse pre5 drr6 bed-10|0.093
+256|panrev|f0 210 Lin 75 Diffuse pre5 drr12|0.281
+256|panrev|f0 210 Lin 75 Diffuse pre5 drr6|0.408
+256|panrev|f0 210 Lin 75 SamePos pre5 drr6|0.493
+256|panrev|f0 210 Lin 75 SamePos pre0 drr12|0.600
+256|panrev|f0 210 X3d 90 Diffuse pre5 drr12|0.811
+256|panrev|f0 210 X3d 90 Diffuse pre5 drr6|0.820
+256|panrev|f0 210 X3d 90 SamePos pre5 drr6|0.697
+256|panrev|f0 210 X3d 90 SamePos pre0 drr12|0.856
+64|bin|bin 15 el0 dry|0.752
+64|bin|bin 15 el-30 dry|0.618
+64|bin|bin 15 el30 dry|0.368
+64|bin|bin 15 el0 Diffuse pre5 drr12|0.851
+64|bin|bin 15 el0 Diffuse pre5 drr6|0.842
+64|bin|bin 15 el0 Diffuse pre5 drr0|0.374
+64|bin|bin 15 el0 Diffuse pre0 drr6|0.587
+64|bin|bin 15 el0 bed-20|0.770
+64|bin|bin 15 el0 f0 210|0.357
+64|bin|bin 30 el0 dry|0.991
+64|bin|bin 30 el-30 dry|0.990
+64|bin|bin 30 el30 dry|0.990
+64|bin|bin 30 el0 Diffuse pre5 drr12|0.988
+64|bin|bin 30 el0 Diffuse pre5 drr6|0.973
+64|bin|bin 30 el0 Diffuse pre5 drr0|0.552
+64|bin|bin 30 el0 Diffuse pre0 drr6|0.965
+64|bin|bin 30 el0 bed-20|0.991
+64|bin|bin 30 el0 f0 210|0.958
+64|bin|bin 45 el0 dry|0.988
+64|bin|bin 45 el-30 dry|0.993
+64|bin|bin 45 el30 dry|0.992
+64|bin|bin 45 el0 Diffuse pre5 drr12|0.974
+64|bin|bin 45 el0 Diffuse pre5 drr6|0.924
+64|bin|bin 45 el0 Diffuse pre5 drr0|0.576
+64|bin|bin 45 el0 Diffuse pre0 drr6|0.948
+64|bin|bin 45 el0 bed-20|0.989
+64|bin|bin 45 el0 f0 210|0.976
+64|bin|bin 60 el0 dry|1.000
+64|bin|bin 60 el-30 dry|0.997
+64|bin|bin 60 el30 dry|0.992
+64|bin|bin 60 el0 Diffuse pre5 drr12|1.000
+64|bin|bin 60 el0 Diffuse pre5 drr6|0.999
+64|bin|bin 60 el0 Diffuse pre5 drr0|0.793
+64|bin|bin 60 el0 Diffuse pre0 drr6|0.997
+64|bin|bin 60 el0 bed-20|0.999
+64|bin|bin 60 el0 f0 210|0.986
+64|bin|bin 75 el0 dry|1.000
+64|bin|bin 75 el-30 dry|1.000
+64|bin|bin 75 el30 dry|0.999
+64|bin|bin 75 el0 Diffuse pre5 drr12|0.997
+64|bin|bin 75 el0 Diffuse pre5 drr6|0.973
+64|bin|bin 75 el0 Diffuse pre5 drr0|0.776
+64|bin|bin 75 el0 Diffuse pre0 drr6|0.980
+64|bin|bin 75 el0 bed-20|0.995
+64|bin|bin 75 el0 f0 210|0.991
+64|bin|bin 90 el0 dry|0.996
+64|bin|bin 90 el-30 dry|0.991
+64|bin|bin 90 el30 dry|0.998
+64|bin|bin 90 el0 Diffuse pre5 drr12|0.990
+64|bin|bin 90 el0 Diffuse pre5 drr6|0.991
+64|bin|bin 90 el0 Diffuse pre5 drr0|0.803
+64|bin|bin 90 el0 Diffuse pre0 drr6|1.000
+64|bin|bin 90 el0 bed-20|0.995
+64|bin|bin 90 el0 f0 210|0.995
+64|bin|bin 105 el0 dry|1.000
+64|bin|bin 105 el-30 dry|1.000
+64|bin|bin 105 el30 dry|0.999
+64|bin|bin 105 el0 Diffuse pre5 drr12|0.987
+64|bin|bin 105 el0 Diffuse pre5 drr6|0.973
+64|bin|bin 105 el0 Diffuse pre5 drr0|0.759
+64|bin|bin 105 el0 Diffuse pre0 drr6|0.989
+64|bin|bin 105 el0 bed-20|0.995
+64|bin|bin 105 el0 f0 210|0.991
+64|bin|bin 120 el0 dry|1.000
+64|bin|bin 120 el-30 dry|0.994
+64|bin|bin 120 el30 dry|0.993
+64|bin|bin 120 el0 Diffuse pre5 drr12|0.995
+64|bin|bin 120 el0 Diffuse pre5 drr6|0.984
+64|bin|bin 120 el0 Diffuse pre5 drr0|0.770
+64|bin|bin 120 el0 Diffuse pre0 drr6|0.990
+64|bin|bin 120 el0 bed-20|0.999
+64|bin|bin 120 el0 f0 210|0.985
+64|bin|bin 135 el0 dry|0.987
+64|bin|bin 135 el-30 dry|0.988
+64|bin|bin 135 el30 dry|0.986
+64|bin|bin 135 el0 Diffuse pre5 drr12|0.970
+64|bin|bin 135 el0 Diffuse pre5 drr6|0.946
+64|bin|bin 135 el0 Diffuse pre5 drr0|0.590
+64|bin|bin 135 el0 Diffuse pre0 drr6|0.940
+64|bin|bin 135 el0 bed-20|0.987
+64|bin|bin 135 el0 f0 210|0.972
+64|bin|bin 150 el0 dry|0.991
+64|bin|bin 150 el-30 dry|0.995
+64|bin|bin 150 el30 dry|0.988
+64|bin|bin 150 el0 Diffuse pre5 drr12|0.993
+64|bin|bin 150 el0 Diffuse pre5 drr6|0.952
+64|bin|bin 150 el0 Diffuse pre5 drr0|0.635
+64|bin|bin 150 el0 Diffuse pre0 drr6|0.984
+64|bin|bin 150 el0 bed-20|0.990
+64|bin|bin 150 el0 f0 210|0.955
+64|bin|bin 165 el0 dry|0.831
+64|bin|bin 165 el-30 dry|0.589
+64|bin|bin 165 el30 dry|0.314
+64|bin|bin 165 el0 Diffuse pre5 drr12|0.916
+64|bin|bin 165 el0 Diffuse pre5 drr6|0.833
+64|bin|bin 165 el0 Diffuse pre5 drr0|0.381
+64|bin|bin 165 el0 Diffuse pre0 drr6|0.541
+64|bin|bin 165 el0 bed-20|0.826
+64|bin|bin 165 el0 f0 210|0.456
+64|bin|bin 195 el0 dry|0.831
+64|bin|bin 195 el-30 dry|0.986
+64|bin|bin 195 el30 dry|0.733
+64|bin|bin 195 el0 Diffuse pre5 drr12|0.565
+64|bin|bin 195 el0 Diffuse pre5 drr6|0.481
+64|bin|bin 195 el0 Diffuse pre5 drr0|0.235
+64|bin|bin 195 el0 Diffuse pre0 drr6|0.485
+64|bin|bin 195 el0 bed-20|0.833
+64|bin|bin 195 el0 f0 210|0.456
+64|bin|bin 210 el0 dry|0.991
+64|bin|bin 210 el-30 dry|0.995
+64|bin|bin 210 el30 dry|0.988
+64|bin|bin 210 el0 Diffuse pre5 drr12|0.991
+64|bin|bin 210 el0 Diffuse pre5 drr6|0.650
+64|bin|bin 210 el0 Diffuse pre5 drr0|0.456
+64|bin|bin 210 el0 Diffuse pre0 drr6|0.669
+64|bin|bin 210 el0 bed-20|0.992
+64|bin|bin 210 el0 f0 210|0.955
+64|bin|bin 225 el0 dry|0.987
+64|bin|bin 225 el-30 dry|0.992
+64|bin|bin 225 el30 dry|0.975
+64|bin|bin 225 el0 Diffuse pre5 drr12|0.969
+64|bin|bin 225 el0 Diffuse pre5 drr6|0.917
+64|bin|bin 225 el0 Diffuse pre5 drr0|0.470
+64|bin|bin 225 el0 Diffuse pre0 drr6|0.940
+64|bin|bin 225 el0 bed-20|0.990
+64|bin|bin 225 el0 f0 210|0.972
+64|bin|bin 240 el0 dry|1.000
+64|bin|bin 240 el-30 dry|0.994
+64|bin|bin 240 el30 dry|0.993
+64|bin|bin 240 el0 Diffuse pre5 drr12|0.993
+64|bin|bin 240 el0 Diffuse pre5 drr6|0.979
+64|bin|bin 240 el0 Diffuse pre5 drr0|0.612
+64|bin|bin 240 el0 Diffuse pre0 drr6|0.987
+64|bin|bin 240 el0 bed-20|0.998
+64|bin|bin 240 el0 f0 210|0.985
+64|bin|bin 255 el0 dry|1.000
+64|bin|bin 255 el-30 dry|1.000
+64|bin|bin 255 el30 dry|0.999
+64|bin|bin 255 el0 Diffuse pre5 drr12|0.987
+64|bin|bin 255 el0 Diffuse pre5 drr6|0.985
+64|bin|bin 255 el0 Diffuse pre5 drr0|0.586
+64|bin|bin 255 el0 Diffuse pre0 drr6|0.976
+64|bin|bin 255 el0 bed-20|0.999
+64|bin|bin 255 el0 f0 210|0.991
+64|bin|bin 270 el0 dry|0.996
+64|bin|bin 270 el-30 dry|0.991
+64|bin|bin 270 el30 dry|0.998
+64|bin|bin 270 el0 Diffuse pre5 drr12|0.975
+64|bin|bin 270 el0 Diffuse pre5 drr6|0.992
+64|bin|bin 270 el0 Diffuse pre5 drr0|0.646
+64|bin|bin 270 el0 Diffuse pre0 drr6|0.994
+64|bin|bin 270 el0 bed-20|0.994
+64|bin|bin 270 el0 f0 210|0.995
+64|bin|bin 285 el0 dry|1.000
+64|bin|bin 285 el-30 dry|0.996
+64|bin|bin 285 el30 dry|1.000
+64|bin|bin 285 el0 Diffuse pre5 drr12|0.966
+64|bin|bin 285 el0 Diffuse pre5 drr6|0.968
+64|bin|bin 285 el0 Diffuse pre5 drr0|0.600
+64|bin|bin 285 el0 Diffuse pre0 drr6|0.983
+64|bin|bin 285 el0 bed-20|0.999
+64|bin|bin 285 el0 f0 210|0.991
+64|bin|bin 300 el0 dry|1.000
+64|bin|bin 300 el-30 dry|0.997
+64|bin|bin 300 el30 dry|0.992
+64|bin|bin 300 el0 Diffuse pre5 drr12|0.991
+64|bin|bin 300 el0 Diffuse pre5 drr6|0.900
+64|bin|bin 300 el0 Diffuse pre5 drr0|0.530
+64|bin|bin 300 el0 Diffuse pre0 drr6|0.922
+64|bin|bin 300 el0 bed-20|0.998
+64|bin|bin 300 el0 f0 210|0.986
+64|bin|bin 315 el0 dry|0.988
+64|bin|bin 315 el-30 dry|0.992
+64|bin|bin 315 el30 dry|0.988
+64|bin|bin 315 el0 Diffuse pre5 drr12|0.972
+64|bin|bin 315 el0 Diffuse pre5 drr6|0.883
+64|bin|bin 315 el0 Diffuse pre5 drr0|0.457
+64|bin|bin 315 el0 Diffuse pre0 drr6|0.951
+64|bin|bin 315 el0 bed-20|0.991
+64|bin|bin 315 el0 f0 210|0.976
+64|bin|bin 330 el0 dry|0.991
+64|bin|bin 330 el-30 dry|0.990
+64|bin|bin 330 el30 dry|0.990
+64|bin|bin 330 el0 Diffuse pre5 drr12|0.984
+64|bin|bin 330 el0 Diffuse pre5 drr6|0.645
+64|bin|bin 330 el0 Diffuse pre5 drr0|0.468
+64|bin|bin 330 el0 Diffuse pre0 drr6|0.694
+64|bin|bin 330 el0 bed-20|0.993
+64|bin|bin 330 el0 f0 210|0.958
+64|bin|bin 345 el0 dry|0.752
+64|bin|bin 345 el-30 dry|0.992
+64|bin|bin 345 el30 dry|0.759
+64|bin|bin 345 el0 Diffuse pre5 drr12|0.578
+64|bin|bin 345 el0 Diffuse pre5 drr6|0.515
+64|bin|bin 345 el0 Diffuse pre5 drr0|0.312
+64|bin|bin 345 el0 Diffuse pre0 drr6|0.497
+64|bin|bin 345 el0 bed-20|0.745
+64|bin|bin 345 el0 f0 210|0.357
+128|bin|bin 15 el0 dry|0.918
+128|bin|bin 15 el-30 dry|0.736
+128|bin|bin 15 el30 dry|0.531
+128|bin|bin 15 el0 Diffuse pre5 drr12|0.893
+128|bin|bin 15 el0 Diffuse pre5 drr6|0.836
+128|bin|bin 15 el0 Diffuse pre5 drr0|0.413
+128|bin|bin 15 el0 Diffuse pre0 drr6|0.849
+128|bin|bin 15 el0 bed-20|0.925
+128|bin|bin 15 el0 f0 210|0.659
+128|bin|bin 30 el0 dry|0.996
+128|bin|bin 30 el-30 dry|0.995
+128|bin|bin 30 el30 dry|0.994
+128|bin|bin 30 el0 Diffuse pre5 drr12|0.996
+128|bin|bin 30 el0 Diffuse pre5 drr6|0.970
+128|bin|bin 30 el0 Diffuse pre5 drr0|0.527
+128|bin|bin 30 el0 Diffuse pre0 drr6|0.954
+128|bin|bin 30 el0 bed-20|0.997
+128|bin|bin 30 el0 f0 210|0.993
+128|bin|bin 45 el0 dry|1.000
+128|bin|bin 45 el-30 dry|0.994
+128|bin|bin 45 el30 dry|0.971
+128|bin|bin 45 el0 Diffuse pre5 drr12|0.992
+128|bin|bin 45 el0 Diffuse pre5 drr6|0.935
+128|bin|bin 45 el0 Diffuse pre5 drr0|0.463
+128|bin|bin 45 el0 Diffuse pre0 drr6|0.984
+128|bin|bin 45 el0 bed-20|0.997
+128|bin|bin 45 el0 f0 210|0.999
+128|bin|bin 60 el0 dry|1.000
+128|bin|bin 60 el-30 dry|1.000
+128|bin|bin 60 el30 dry|1.000
+128|bin|bin 60 el0 Diffuse pre5 drr12|1.000
+128|bin|bin 60 el0 Diffuse pre5 drr6|0.993
+128|bin|bin 60 el0 Diffuse pre5 drr0|0.749
+128|bin|bin 60 el0 Diffuse pre0 drr6|0.975
+128|bin|bin 60 el0 bed-20|0.999
+128|bin|bin 60 el0 f0 210|1.000
+128|bin|bin 75 el0 dry|0.991
+128|bin|bin 75 el-30 dry|0.999
+128|bin|bin 75 el30 dry|0.999
+128|bin|bin 75 el0 Diffuse pre5 drr12|0.987
+128|bin|bin 75 el0 Diffuse pre5 drr6|0.981
+128|bin|bin 75 el0 Diffuse pre5 drr0|0.823
+128|bin|bin 75 el0 Diffuse pre0 drr6|0.979
+128|bin|bin 75 el0 bed-20|0.987
+128|bin|bin 75 el0 f0 210|1.000
+128|bin|bin 90 el0 dry|0.997
+128|bin|bin 90 el-30 dry|0.991
+128|bin|bin 90 el30 dry|0.999
+128|bin|bin 90 el0 Diffuse pre5 drr12|0.989
+128|bin|bin 90 el0 Diffuse pre5 drr6|0.996
+128|bin|bin 90 el0 Diffuse pre5 drr0|0.871
+128|bin|bin 90 el0 Diffuse pre0 drr6|0.996
+128|bin|bin 90 el0 bed-20|0.994
+128|bin|bin 90 el0 f0 210|1.000
+128|bin|bin 105 el0 dry|0.997
+128|bin|bin 105 el-30 dry|0.997
+128|bin|bin 105 el30 dry|1.000
+128|bin|bin 105 el0 Diffuse pre5 drr12|0.998
+128|bin|bin 105 el0 Diffuse pre5 drr6|0.986
+128|bin|bin 105 el0 Diffuse pre5 drr0|0.842
+128|bin|bin 105 el0 Diffuse pre0 drr6|0.995
+128|bin|bin 105 el0 bed-20|0.999
+128|bin|bin 105 el0 f0 210|0.999
+128|bin|bin 120 el0 dry|0.997
+128|bin|bin 120 el-30 dry|0.998
+128|bin|bin 120 el30 dry|0.999
+128|bin|bin 120 el0 Diffuse pre5 drr12|0.993
+128|bin|bin 120 el0 Diffuse pre5 drr6|0.997
+128|bin|bin 120 el0 Diffuse pre5 drr0|0.851
+128|bin|bin 120 el0 Diffuse pre0 drr6|0.987
+128|bin|bin 120 el0 bed-20|0.999
+128|bin|bin 120 el0 f0 210|1.000
+128|bin|bin 135 el0 dry|0.999
+128|bin|bin 135 el-30 dry|0.979
+128|bin|bin 135 el30 dry|0.999
+128|bin|bin 135 el0 Diffuse pre5 drr12|0.981
+128|bin|bin 135 el0 Diffuse pre5 drr6|0.953
+128|bin|bin 135 el0 Diffuse pre5 drr0|0.524
+128|bin|bin 135 el0 Diffuse pre0 drr6|0.958
+128|bin|bin 135 el0 bed-20|0.998
+128|bin|bin 135 el0 f0 210|0.999
+128|bin|bin 150 el0 dry|0.997
+128|bin|bin 150 el-30 dry|0.998
+128|bin|bin 150 el30 dry|0.993
+128|bin|bin 150 el0 Diffuse pre5 drr12|0.997
+128|bin|bin 150 el0 Diffuse pre5 drr6|0.992
+128|bin|bin 150 el0 Diffuse pre5 drr0|0.565
+128|bin|bin 150 el0 Diffuse pre0 drr6|0.991
+128|bin|bin 150 el0 bed-20|0.999
+128|bin|bin 150 el0 f0 210|0.992
+128|bin|bin 165 el0 dry|0.992
+128|bin|bin 165 el-30 dry|0.780
+128|bin|bin 165 el30 dry|0.390
+128|bin|bin 165 el0 Diffuse pre5 drr12|0.947
+128|bin|bin 165 el0 Diffuse pre5 drr6|0.860
+128|bin|bin 165 el0 Diffuse pre5 drr0|0.459
+128|bin|bin 165 el0 Diffuse pre0 drr6|0.881
+128|bin|bin 165 el0 bed-20|0.994
+128|bin|bin 165 el0 f0 210|0.772
+128|bin|bin 195 el0 dry|0.992
+128|bin|bin 195 el-30 dry|0.993
+128|bin|bin 195 el30 dry|0.991
+128|bin|bin 195 el0 Diffuse pre5 drr12|0.662
+128|bin|bin 195 el0 Diffuse pre5 drr6|0.584
+128|bin|bin 195 el0 Diffuse pre5 drr0|0.360
+128|bin|bin 195 el0 Diffuse pre0 drr6|0.616
+128|bin|bin 195 el0 bed-20|0.994
+128|bin|bin 195 el0 f0 210|0.772
+128|bin|bin 210 el0 dry|0.997
+128|bin|bin 210 el-30 dry|0.998
+128|bin|bin 210 el30 dry|0.993
+128|bin|bin 210 el0 Diffuse pre5 drr12|0.994
+128|bin|bin 210 el0 Diffuse pre5 drr6|0.747
+128|bin|bin 210 el0 Diffuse pre5 drr0|0.496
+128|bin|bin 210 el0 Diffuse pre0 drr6|0.763
+128|bin|bin 210 el0 bed-20|0.999
+128|bin|bin 210 el0 f0 210|0.992
+128|bin|bin 225 el0 dry|0.999
+128|bin|bin 225 el-30 dry|0.999
+128|bin|bin 225 el30 dry|0.982
+128|bin|bin 225 el0 Diffuse pre5 drr12|0.977
+128|bin|bin 225 el0 Diffuse pre5 drr6|0.951
+128|bin|bin 225 el0 Diffuse pre5 drr0|0.436
+128|bin|bin 225 el0 Diffuse pre0 drr6|0.967
+128|bin|bin 225 el0 bed-20|0.998
+128|bin|bin 225 el0 f0 210|0.999
+128|bin|bin 240 el0 dry|0.997
+128|bin|bin 240 el-30 dry|0.998
+128|bin|bin 240 el30 dry|0.999
+128|bin|bin 240 el0 Diffuse pre5 drr12|0.997
+128|bin|bin 240 el0 Diffuse pre5 drr6|0.985
+128|bin|bin 240 el0 Diffuse pre5 drr0|0.548
+128|bin|bin 240 el0 Diffuse pre0 drr6|0.938
+128|bin|bin 240 el0 bed-20|0.999
+128|bin|bin 240 el0 f0 210|1.000
+128|bin|bin 255 el0 dry|0.997
+128|bin|bin 255 el-30 dry|0.997
+128|bin|bin 255 el30 dry|1.000
+128|bin|bin 255 el0 Diffuse pre5 drr12|0.998
+128|bin|bin 255 el0 Diffuse pre5 drr6|0.991
+128|bin|bin 255 el0 Diffuse pre5 drr0|0.702
+128|bin|bin 255 el0 Diffuse pre0 drr6|0.988
+128|bin|bin 255 el0 bed-20|0.999
+128|bin|bin 255 el0 f0 210|0.999
+128|bin|bin 270 el0 dry|0.997
+128|bin|bin 270 el-30 dry|0.991
+128|bin|bin 270 el30 dry|0.999
+128|bin|bin 270 el0 Diffuse pre5 drr12|0.989
+128|bin|bin 270 el0 Diffuse pre5 drr6|0.993
+128|bin|bin 270 el0 Diffuse pre5 drr0|0.753
+128|bin|bin 270 el0 Diffuse pre0 drr6|0.994
+128|bin|bin 270 el0 bed-20|0.994
+128|bin|bin 270 el0 f0 210|1.000
+128|bin|bin 285 el0 dry|0.991
+128|bin|bin 285 el-30 dry|0.992
+128|bin|bin 285 el30 dry|1.000
+128|bin|bin 285 el0 Diffuse pre5 drr12|0.987
+128|bin|bin 285 el0 Diffuse pre5 drr6|0.979
+128|bin|bin 285 el0 Diffuse pre5 drr0|0.708
+128|bin|bin 285 el0 Diffuse pre0 drr6|0.983
+128|bin|bin 285 el0 bed-20|0.988
+128|bin|bin 285 el0 f0 210|1.000
+128|bin|bin 300 el0 dry|1.000
+128|bin|bin 300 el-30 dry|1.000
+128|bin|bin 300 el30 dry|1.000
+128|bin|bin 300 el0 Diffuse pre5 drr12|0.998
+128|bin|bin 300 el0 Diffuse pre5 drr6|0.920
+128|bin|bin 300 el0 Diffuse pre5 drr0|0.576
+128|bin|bin 300 el0 Diffuse pre0 drr6|0.953
+128|bin|bin 300 el0 bed-20|0.999
+128|bin|bin 300 el0 f0 210|1.000
+128|bin|bin 315 el0 dry|1.000
+128|bin|bin 315 el-30 dry|1.000
+128|bin|bin 315 el30 dry|0.999
+128|bin|bin 315 el0 Diffuse pre5 drr12|0.989
+128|bin|bin 315 el0 Diffuse pre5 drr6|0.956
+128|bin|bin 315 el0 Diffuse pre5 drr0|0.570
+128|bin|bin 315 el0 Diffuse pre0 drr6|0.959
+128|bin|bin 315 el0 bed-20|0.997
+128|bin|bin 315 el0 f0 210|0.999
+128|bin|bin 330 el0 dry|0.996
+128|bin|bin 330 el-30 dry|0.995
+128|bin|bin 330 el30 dry|0.994
+128|bin|bin 330 el0 Diffuse pre5 drr12|0.992
+128|bin|bin 330 el0 Diffuse pre5 drr6|0.730
+128|bin|bin 330 el0 Diffuse pre5 drr0|0.586
+128|bin|bin 330 el0 Diffuse pre0 drr6|0.774
+128|bin|bin 330 el0 bed-20|0.997
+128|bin|bin 330 el0 f0 210|0.993
+128|bin|bin 345 el0 dry|0.918
+128|bin|bin 345 el-30 dry|0.996
+128|bin|bin 345 el30 dry|0.984
+128|bin|bin 345 el0 Diffuse pre5 drr12|0.655
+128|bin|bin 345 el0 Diffuse pre5 drr6|0.597
+128|bin|bin 345 el0 Diffuse pre5 drr0|0.409
+128|bin|bin 345 el0 Diffuse pre0 drr6|0.628
+128|bin|bin 345 el0 bed-20|0.911
+128|bin|bin 345 el0 f0 210|0.659
+256|bin|bin 15 el0 dry|0.996
+256|bin|bin 15 el-30 dry|0.944
+256|bin|bin 15 el30 dry|0.621
+256|bin|bin 15 el0 Diffuse pre5 drr12|0.995
+256|bin|bin 15 el0 Diffuse pre5 drr6|0.923
+256|bin|bin 15 el0 Diffuse pre5 drr0|0.464
+256|bin|bin 15 el0 Diffuse pre0 drr6|0.889
+256|bin|bin 15 el0 bed-20|0.997
+256|bin|bin 15 el0 f0 210|0.586
+256|bin|bin 30 el0 dry|0.999
+256|bin|bin 30 el-30 dry|0.998
+256|bin|bin 30 el30 dry|0.997
+256|bin|bin 30 el0 Diffuse pre5 drr12|0.998
+256|bin|bin 30 el0 Diffuse pre5 drr6|0.984
+256|bin|bin 30 el0 Diffuse pre5 drr0|0.477
+256|bin|bin 30 el0 Diffuse pre0 drr6|0.977
+256|bin|bin 30 el0 bed-20|0.999
+256|bin|bin 30 el0 f0 210|0.992
+256|bin|bin 45 el0 dry|1.000
+256|bin|bin 45 el-30 dry|1.000
+256|bin|bin 45 el30 dry|0.985
+256|bin|bin 45 el0 Diffuse pre5 drr12|0.994
+256|bin|bin 45 el0 Diffuse pre5 drr6|0.967
+256|bin|bin 45 el0 Diffuse pre5 drr0|0.487
+256|bin|bin 45 el0 Diffuse pre0 drr6|0.990
+256|bin|bin 45 el0 bed-20|0.999
+256|bin|bin 45 el0 f0 210|0.999
+256|bin|bin 60 el0 dry|1.000
+256|bin|bin 60 el-30 dry|0.999
+256|bin|bin 60 el30 dry|1.000
+256|bin|bin 60 el0 Diffuse pre5 drr12|1.000
+256|bin|bin 60 el0 Diffuse pre5 drr6|0.995
+256|bin|bin 60 el0 Diffuse pre5 drr0|0.901
+256|bin|bin 60 el0 Diffuse pre0 drr6|0.995
+256|bin|bin 60 el0 bed-20|1.000
+256|bin|bin 60 el0 f0 210|1.000
+256|bin|bin 75 el0 dry|0.994
+256|bin|bin 75 el-30 dry|1.000
+256|bin|bin 75 el30 dry|0.999
+256|bin|bin 75 el0 Diffuse pre5 drr12|1.000
+256|bin|bin 75 el0 Diffuse pre5 drr6|0.999
+256|bin|bin 75 el0 Diffuse pre5 drr0|0.835
+256|bin|bin 75 el0 Diffuse pre0 drr6|0.999
+256|bin|bin 75 el0 bed-20|0.995
+256|bin|bin 75 el0 f0 210|1.000
+256|bin|bin 90 el0 dry|0.999
+256|bin|bin 90 el-30 dry|0.999
+256|bin|bin 90 el30 dry|1.000
+256|bin|bin 90 el0 Diffuse pre5 drr12|0.995
+256|bin|bin 90 el0 Diffuse pre5 drr6|0.999
+256|bin|bin 90 el0 Diffuse pre5 drr0|0.899
+256|bin|bin 90 el0 Diffuse pre0 drr6|0.999
+256|bin|bin 90 el0 bed-20|0.998
+256|bin|bin 90 el0 f0 210|1.000
+256|bin|bin 105 el0 dry|1.000
+256|bin|bin 105 el-30 dry|1.000
+256|bin|bin 105 el30 dry|1.000
+256|bin|bin 105 el0 Diffuse pre5 drr12|1.000
+256|bin|bin 105 el0 Diffuse pre5 drr6|0.999
+256|bin|bin 105 el0 Diffuse pre5 drr0|0.904
+256|bin|bin 105 el0 Diffuse pre0 drr6|1.000
+256|bin|bin 105 el0 bed-20|1.000
+256|bin|bin 105 el0 f0 210|1.000
+256|bin|bin 120 el0 dry|1.000
+256|bin|bin 120 el-30 dry|0.999
+256|bin|bin 120 el30 dry|1.000
+256|bin|bin 120 el0 Diffuse pre5 drr12|1.000
+256|bin|bin 120 el0 Diffuse pre5 drr6|0.995
+256|bin|bin 120 el0 Diffuse pre5 drr0|0.914
+256|bin|bin 120 el0 Diffuse pre0 drr6|0.986
+256|bin|bin 120 el0 bed-20|1.000
+256|bin|bin 120 el0 f0 210|1.000
+256|bin|bin 135 el0 dry|0.999
+256|bin|bin 135 el-30 dry|0.997
+256|bin|bin 135 el30 dry|0.999
+256|bin|bin 135 el0 Diffuse pre5 drr12|0.989
+256|bin|bin 135 el0 Diffuse pre5 drr6|0.957
+256|bin|bin 135 el0 Diffuse pre5 drr0|0.478
+256|bin|bin 135 el0 Diffuse pre0 drr6|0.969
+256|bin|bin 135 el0 bed-20|0.998
+256|bin|bin 135 el0 f0 210|1.000
+256|bin|bin 150 el0 dry|0.999
+256|bin|bin 150 el-30 dry|1.000
+256|bin|bin 150 el30 dry|0.998
+256|bin|bin 150 el0 Diffuse pre5 drr12|0.999
+256|bin|bin 150 el0 Diffuse pre5 drr6|0.983
+256|bin|bin 150 el0 Diffuse pre5 drr0|0.635
+256|bin|bin 150 el0 Diffuse pre0 drr6|0.995
+256|bin|bin 150 el0 bed-20|1.000
+256|bin|bin 150 el0 f0 210|0.990
+256|bin|bin 165 el0 dry|0.996
+256|bin|bin 165 el-30 dry|0.819
+256|bin|bin 165 el30 dry|0.480
+256|bin|bin 165 el0 Diffuse pre5 drr12|0.996
+256|bin|bin 165 el0 Diffuse pre5 drr6|0.992
+256|bin|bin 165 el0 Diffuse pre5 drr0|0.482
+256|bin|bin 165 el0 Diffuse pre0 drr6|0.928
+256|bin|bin 165 el0 bed-20|0.998
+256|bin|bin 165 el0 f0 210|0.690
+256|bin|bin 195 el0 dry|0.996
+256|bin|bin 195 el-30 dry|0.998
+256|bin|bin 195 el30 dry|0.996
+256|bin|bin 195 el0 Diffuse pre5 drr12|0.722
+256|bin|bin 195 el0 Diffuse pre5 drr6|0.632
+256|bin|bin 195 el0 Diffuse pre5 drr0|0.424
+256|bin|bin 195 el0 Diffuse pre0 drr6|0.656
+256|bin|bin 195 el0 bed-20|0.998
+256|bin|bin 195 el0 f0 210|0.690
+256|bin|bin 210 el0 dry|0.999
+256|bin|bin 210 el-30 dry|1.000
+256|bin|bin 210 el30 dry|0.998
+256|bin|bin 210 el0 Diffuse pre5 drr12|0.997
+256|bin|bin 210 el0 Diffuse pre5 drr6|0.773
+256|bin|bin 210 el0 Diffuse pre5 drr0|0.561
+256|bin|bin 210 el0 Diffuse pre0 drr6|0.876
+256|bin|bin 210 el0 bed-20|1.000
+256|bin|bin 210 el0 f0 210|0.990
+256|bin|bin 225 el0 dry|0.999
+256|bin|bin 225 el-30 dry|1.000
+256|bin|bin 225 el30 dry|0.991
+256|bin|bin 225 el0 Diffuse pre5 drr12|0.987
+256|bin|bin 225 el0 Diffuse pre5 drr6|0.955
+256|bin|bin 225 el0 Diffuse pre5 drr0|0.518
+256|bin|bin 225 el0 Diffuse pre0 drr6|0.987
+256|bin|bin 225 el0 bed-20|0.998
+256|bin|bin 225 el0 f0 210|1.000
+256|bin|bin 240 el0 dry|1.000
+256|bin|bin 240 el-30 dry|0.999
+256|bin|bin 240 el30 dry|1.000
+256|bin|bin 240 el0 Diffuse pre5 drr12|0.999
+256|bin|bin 240 el0 Diffuse pre5 drr6|0.981
+256|bin|bin 240 el0 Diffuse pre5 drr0|0.621
+256|bin|bin 240 el0 Diffuse pre0 drr6|0.997
+256|bin|bin 240 el0 bed-20|1.000
+256|bin|bin 240 el0 f0 210|1.000
+256|bin|bin 255 el0 dry|1.000
+256|bin|bin 255 el-30 dry|1.000
+256|bin|bin 255 el30 dry|1.000
+256|bin|bin 255 el0 Diffuse pre5 drr12|1.000
+256|bin|bin 255 el0 Diffuse pre5 drr6|0.995
+256|bin|bin 255 el0 Diffuse pre5 drr0|0.640
+256|bin|bin 255 el0 Diffuse pre0 drr6|0.993
+256|bin|bin 255 el0 bed-20|0.999
+256|bin|bin 255 el0 f0 210|1.000
+256|bin|bin 270 el0 dry|0.999
+256|bin|bin 270 el-30 dry|0.999
+256|bin|bin 270 el30 dry|1.000
+256|bin|bin 270 el0 Diffuse pre5 drr12|0.993
+256|bin|bin 270 el0 Diffuse pre5 drr6|0.998
+256|bin|bin 270 el0 Diffuse pre5 drr0|0.646
+256|bin|bin 270 el0 Diffuse pre0 drr6|0.997
+256|bin|bin 270 el0 bed-20|0.998
+256|bin|bin 270 el0 f0 210|1.000
+256|bin|bin 285 el0 dry|0.994
+256|bin|bin 285 el-30 dry|1.000
+256|bin|bin 285 el30 dry|1.000
+256|bin|bin 285 el0 Diffuse pre5 drr12|0.992
+256|bin|bin 285 el0 Diffuse pre5 drr6|0.988
+256|bin|bin 285 el0 Diffuse pre5 drr0|0.625
+256|bin|bin 285 el0 Diffuse pre0 drr6|0.991
+256|bin|bin 285 el0 bed-20|0.995
+256|bin|bin 285 el0 f0 210|1.000
+256|bin|bin 300 el0 dry|1.000
+256|bin|bin 300 el-30 dry|0.999
+256|bin|bin 300 el30 dry|1.000
+256|bin|bin 300 el0 Diffuse pre5 drr12|0.999
+256|bin|bin 300 el0 Diffuse pre5 drr6|0.935
+256|bin|bin 300 el0 Diffuse pre5 drr0|0.529
+256|bin|bin 300 el0 Diffuse pre0 drr6|0.997
+256|bin|bin 300 el0 bed-20|1.000
+256|bin|bin 300 el0 f0 210|1.000
+256|bin|bin 315 el0 dry|1.000
+256|bin|bin 315 el-30 dry|0.999
+256|bin|bin 315 el30 dry|1.000
+256|bin|bin 315 el0 Diffuse pre5 drr12|0.993
+256|bin|bin 315 el0 Diffuse pre5 drr6|0.963
+256|bin|bin 315 el0 Diffuse pre5 drr0|0.485
+256|bin|bin 315 el0 Diffuse pre0 drr6|0.991
+256|bin|bin 315 el0 bed-20|0.999
+256|bin|bin 315 el0 f0 210|0.999
+256|bin|bin 330 el0 dry|0.999
+256|bin|bin 330 el-30 dry|0.998
+256|bin|bin 330 el30 dry|0.997
+256|bin|bin 330 el0 Diffuse pre5 drr12|0.996
+256|bin|bin 330 el0 Diffuse pre5 drr6|0.765
+256|bin|bin 330 el0 Diffuse pre5 drr0|0.548
+256|bin|bin 330 el0 Diffuse pre0 drr6|0.889
+256|bin|bin 330 el0 bed-20|0.999
+256|bin|bin 330 el0 f0 210|0.992
+256|bin|bin 345 el0 dry|0.996
+256|bin|bin 345 el-30 dry|0.998
+256|bin|bin 345 el30 dry|0.996
+256|bin|bin 345 el0 Diffuse pre5 drr12|0.750
+256|bin|bin 345 el0 Diffuse pre5 drr6|0.653
+256|bin|bin 345 el0 Diffuse pre5 drr0|0.506
+256|bin|bin 345 el0 Diffuse pre0 drr6|0.678
+256|bin|bin 345 el0 bed-20|0.997
+256|bin|bin 345 el0 f0 210|0.586

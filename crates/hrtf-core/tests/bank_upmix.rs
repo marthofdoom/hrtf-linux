@@ -46,13 +46,17 @@ fn rel_err(y: &[f32], want: &[f64]) -> f64 {
 fn single_panned_source_is_exact_convolution() {
     let set = &kemar().set;
     for &b in &[64usize, 128, 256] {
-        // phi = 0 (hard left -> +90), pi/4 (centre -> 0), pi/2 (hard right -> -90),
-        // pi/8 (-> +45, on the 5° grid).
+        // phi = 0 (hard left -> +90), pi/4 (centre -> 0), pi/2 (hard right -> -90), and the
+        // pan angles whose image (D-240 pan image law, default `pan_center`) is +45 / -20 deg,
+        // on the 5° grid.
+        let pc = hrtf_core::UpmixParams::default().pan_center;
+        let phi_of = |az: f64| FRAC_PI_4 * (1.0 - hrtf_core::spatial::pan_image_inv(az / 90.0, pc));
         for (phi, az) in [
             (0.0, 90.0),
             (FRAC_PI_4, 0.0),
             (FRAC_PI_2, -90.0),
-            (PI / 8.0, 45.0),
+            (phi_of(45.0), 45.0),
+            (phi_of(-20.0), -20.0),
         ] {
             let n = b * 64;
             let s = noise(n, 5, 0.5);
@@ -452,7 +456,23 @@ fn onset_rule_steady_separation_and_onset_block() {
             place[0], place[1]
         );
         assert_eq!(fired_steady, 0, "B={b}: onset rule fired in steady state");
-        assert!(worst.0 < 15.0 && worst.1 < 15.0, "B={b}: {worst:?}");
+        // D-240: the estimator gate (15 deg) is on the pan POSITION, as before the pan image
+        // law (90 deg x pan position = the pre-D-240 azimuth; same numbers as then: 10.7 / 8.4 /
+        // 5.5 low, 3.7 / 3.7 / 3.3 high). The rendered azimuth error of these hard-panned
+        // sources is larger near ±90 (law slope 2 there; measured 19.6 / 15.7 / 10.5 low, 7.1 /
+        // 7.1 / 6.5 high, i.e. lateral position sin(az) >= 0.94): gated at 22 deg.
+        let pc = hrtf_core::UpmixParams::default().pan_center;
+        let pos = |e: f64| 90.0 - 90.0 * hrtf_core::spatial::pan_image_inv((90.0 - e) / 90.0, pc);
+        println!(
+            "B={b}: steady worst pan-position error low {:.1} high {:.1} deg",
+            pos(worst.0),
+            pos(worst.1)
+        );
+        assert!(
+            pos(worst.0) < 15.0 && pos(worst.1) < 15.0,
+            "B={b}: {worst:?}"
+        );
+        assert!(worst.0 < 22.0 && worst.1 < 22.0, "B={b}: {worst:?}");
         assert_eq!(tr[kc].0, 1.0, "B={b}: click block not broadband");
         assert!(
             tr[kc].3 < 1e-6,

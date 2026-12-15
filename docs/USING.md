@@ -14,6 +14,10 @@ Installs `hrtfctl` and `hrtf-pw` to `~/.local/bin`, the HRIR to `~/.local/share/
 WirePlumber script). `--prefix DIR`, `--no-build`, `--uninstall` (removes only what `install-manifest.txt` lists; keeps your
 config). The bundled KEMAR HRIR has no stated licence (D-015): fine for your own use, do not redistribute it.
 
+The installer also sets up the tray icon (section "Tray icon" below): `hrtf-tray`, its icons and launcher, an autostart entry (it
+starts at your next login; nothing is started now), and the systemd user unit FILE `~/.config/systemd/user/hrtf-linux.service`
+(never enabled or started by the installer; an existing different file is saved as `.bak`).
+
 ## 2. Steam launch option
 Game -> Properties -> Launch Options:
 ```
@@ -24,6 +28,7 @@ Use the absolute path that `install.sh` prints (Steam hands the string to a shel
 launch chain (reaper / pressure-vessel / proton ... game.exe), so hrtfctl wraps all of it. Other wrappers go after `--`:
 `... hrtfctl run -- gamemoderun %command%`. The game gets `PIPEWIRE_NODE=hrtf.sink PULSE_SINK=hrtf.sink` (only the game);
 your default sink is never changed. First launch starts the node (about 1-2 s); it stops ~5 s after the game ends.
+Environment variables for the game go right after `--`, as in a shell or `env`: `... hrtfctl run -- LD_PRELOAD=/path/lib.so PROTON_LOG=1 %command%`. Leading `NAME=value` words (up to the first word that is not one) become the game's environment; run.log records the names only. Words after the command are never interpreted, so `-- game FOO=1` passes `FOO=1` to the game. Your values override the `PIPEWIRE_NODE`/`PULSE_SINK` hint if you set those names.
 Disable without removing the option: put `HRTF_LINUX_OFF=1` in front, i.e.
 `HRTF_LINUX_OFF=1 /home/<you>/.local/bin/hrtfctl run -- %command%` (hrtfctl then runs the game plain).
 
@@ -47,10 +52,14 @@ game picked its own output device (see Proton below); nothing is wrong with the 
 * Rollback, in order of severity: `HRTF_LINUX_OFF=1` for one launch; remove the Steam launch option; `hrtfctl off` (stops a
   `hrtfctl on` service and restores the default sink; nothing to do if you only used `run`); `tools/install.sh --uninstall`.
 
-* Crackle on dense music (a faint buzz/crackle tied to the block rate, no xruns): try `upmix_synth = "bank"` under
-  `[render]` (D-140; restart the node). It removes the block-edge steps, but costs ~1.85x upmix CPU on dense content (keep
-  the block at 128 or more) and places MIXTURES (a panned sound together with binaural/ambient sounds) less accurately
-  than the default `bin`. Compare both by ear; report which you keep.
+* Crackle on dense music (a faint buzz/crackle tied to the block rate, no xruns): the default `upmix_synth = "xfade"`
+  (D-200) removes most of it; a residue can remain at block 64. `upmix_synth = "bank"` under `[render]` (D-140; restart
+  the node) removes the rest, but costs ~1.85x upmix CPU on dense content (keep the block at 128 or more) and places
+  MIXTURES (a panned sound together with binaural/ambient sounds) less accurately. `bin` is the old default (crackles).
+* Near-centre sounds too far to one side, or the centre too narrow: `pan_center` under `[render]` (D-240; 0.25..1.0,
+  default 0.5; restart the node). It sets how far a MILD left/right level difference is placed off centre (0.5: a 5 dB
+  difference lands at about 17 deg; 1.0, the behaviour before D-240: 31 deg; 0.25: 11 deg). Sounds panned fully to one side
+  are at 90 deg for every value. Lower it if close sounds (weapon handling, your own footsteps) still pull to one side.
 
 ## 5. Logs and failures
 * If `systemd-run --user` starts the node (normal path), its log is in the journal:
@@ -86,8 +95,10 @@ To also see the wrapper's own stderr and the game's early output, redirect in th
 `hrtfctl run -- %command% > /tmp/hrtf-launch.log 2>&1`
 
 ## 6. Proton specifics
-* Games output stereo by default; the node is stereo (upmix to a spatial scene happens inside). 5.1/7.1 from Wine
-  (`WINEALSA_CHANNELS=6`/`8`) would need a surround node (`layout = "5.1"`/`"7.1"`): optional and UNVERIFIED.
+* Games output stereo by default; the node is stereo (upmix to a spatial scene happens inside). For games with real 5.1/7.1
+  output there is a surround node (`layout = "5.1"`/`"7.1"`, per game via `hrtfctl run --profile`): see docs/SURROUND.md.
+  Or one node for both: `[node] layout = "auto"` (a 7.1 sink; stereo, 5.1 or 7.1 is detected from the signal and shown as
+  `detected:` in `hrtfctl status` and in the tray). Opt-in, one config line: docs/SURROUND.md, first section.
 * Wine's pulse/pipewire-alsa clients honour the env hint; games or middleware that choose their own device
   (FMOD/Wwise pickers, `SDL_AUDIODEVICE`) ignore it and play without hrtf (check with `pw-link -l`).
 * Under pressure-vessel (Steam Linux Runtime) the env vars probably pass through, but the lease fd probably does not enter the
@@ -147,10 +158,41 @@ exists, change them only to experiment, one at a time, in small steps.
 
 ## Calibration: `hrtfctl fit`
 The one place for subjective tuning (D-101, D-167). Run it in a terminal while wearing the headphones you game with, and again whenever you swap headphones.
-- **How long / what:** about 10-14 short A/B trials, a few minutes. Four aspects, one at a time: `itd_scale` (sides vs inside the head), `pinna_freq_scale` (hollow or dull), `pinna_strength` (muffled footsteps), `upmix_synth` (crackle on dense music; bin vs bank).
+- **How long / what:** about 10-14 short A/B trials, a few minutes. Four aspects, one at a time: `itd_scale` (sides vs inside the head), `pinna_freq_scale` (hollow or dull), `pinna_strength` (muffled footsteps), `upmix_synth` (crackle on dense music; xfade vs bank).
 - **Each trial:** you hear A, then B (levels matched, order randomised). Answer `1`, `2`, `s` (same), `r` (replay) or `q` (quit). Per aspect: the two extremes first; then the winner against a point halfway to the default; then the best against the default, played twice with A and B swapped: a change from the default is kept only if it wins both times (this guards against always preferring the first or second sound). `upmix_synth` (bank) follows the same rule and is skipped if your config has `upmix = false` or `upmix_mode = "passthrough"`. `s` on the first trial keeps the default and skips the aspect. Later aspects are judged with your earlier choices applied.
 - **Volume and device:** set a comfortable volume first. The tool plays on the current default sink with `pw-cat` and never changes the sink or the volume; it records the device name.
-- **Result:** a summary table and the `[render]` lines, also written to `~/.local/state/hrtf-linux/fit-result.json`. Only after `y` to "Save these settings?" does it change `~/.config/hrtf-linux/hrtf.toml` (backup `hrtf.toml.bak-fit-YYYYMMDD` first; only the fitted keys are touched, comments and other keys stay). Restart the game or node to apply (no hot reload). `q` or Ctrl-C at any time changes nothing.
+- **Result:** a summary table and the `[render]` lines, also written to `~/.local/state/hrtf-linux/fit-result.json`. If every answer ends at the values your config already has, it says "No changes: your current settings already match the result." and neither asks nor touches the config. A mild consistent lean (e.g. the milder setting won its comparisons and then ties with the default) is kept (D-190). Only after `y` to "Save these settings?" does it change `~/.config/hrtf-linux/hrtf.toml` (backup `hrtf.toml.bak-fit-YYYYMMDD` first; only the fitted keys whose value changed are written, comments and other keys stay). Restart the game or node to apply (no hot reload). `q` or Ctrl-C at any time changes nothing.
 - **Options:** `--no-save` (never write the config), `--aspects itd_scale,pinna_strength` (subset), `--config PATH`, `--hrir PATH`, `--answers 1,2,s,...` (scripted, for tests). `hrtfctl fit --reset` restores the four keys to their defaults after a backup and a confirmation.
 - Stimuli use the config's `[render]` upmix settings (and `[node] block`), so you judge what the node will play. Room model settings are not applied.
 - **Before you run it:** if the default output is the HRTF sink, run `hrtfctl off` first (the tool refuses otherwise). If it cannot safely edit your config (unusual layout, read-only file) it changes nothing and prints the lines to paste into `[render]` yourself.
+
+## Tray icon
+
+`hrtf-tray` puts a headphone icon in the Plasma system tray (StatusNotifierItem). It is only a front end: it runs `hrtfctl` for you and
+never touches the audio path. The icon shows the state: blue + green dot = HRTF node running, grey with a cross = off or unavailable,
+orange with pause bars = bypass on, red with an exclamation mark = a node fault (unprocessed passthrough, latched) or a lost PipeWire connection.
+While the node is running the icon also shows what the input is rendered as (D-257): blue = stereo upmix, green with a `5` = 5.1,
+purple with a `7` = 7.1 (with `layout = "auto"` this follows the detected content; an idle node is blue). Magenta with `3D` is reserved
+for true spatial input and never appears today. Hover for the state and the mode (`Rendering: ...`).
+
+- **Header (greyed):** `HRTF: on - bypass off - 1 game`, `HRTF: off`, `HRTF: starting ...`, `HRTF: FAULT - unprocessed passthrough, restart it`, `HRTF: exiting`, or
+  `hrtfctl unavailable` (hrtfctl not found or failing; the controls are greyed). Refreshed every 2 s while the menu was recently opened or the state changed in the
+  last 30 s, else every 10 s. `... - system output` means hrtf.sink is the DEFAULT output: all system audio (not just one game) goes through it.
+  `HRTF: on (per-game)` means a node started by `hrtfctl run` (a Steam launch option) is answering while the systemd unit is off.
+- **Enable HRTF (make it the default output) / Disable HRTF (restore the previous output):** `hrtfctl on` / `hrtfctl off`: they start/stop the systemd user unit and
+  switch the system default output to / from hrtf.sink (never enabled at login). While a per-game node is running, Enable is greyed (`hrtfctl on` refuses then, because
+  the node would vanish with its game); the tooltip says so.
+- **Bypass (A/B):** `hrtfctl bypass on|off`, checked while bypass is on (needs the node running).
+- **Run calibration (hrtfctl fit)...:** opens konsole (else xdg-terminal-exec, x-terminal-emulator, xterm) running `hrtfctl fit`. It is greyed with "turn HRTF off first" while hrtf.sink is the default output (use `Disable HRTF`, see the calibration section).
+- **Open config / Open guide:** `xdg-open` on `~/.config/hrtf-linux/hrtf.toml` (an error item appears if it does not exist) / the installed copy of this guide.
+- **Quit tray:** closes the icon only; the node keeps running.
+- **Errors** from hrtfctl appear as a desktop notification (if `notify-send` exists), in the menu as "Last error" (Dismiss error), and on stderr.
+
+Only one tray runs per login (a second `hrtf-tray` exits quietly). At login the tray waits up to 60 s for the panel before giving up.
+Start it by hand with `~/.local/bin/hrtf-tray &`.
+
+**Remove it:** `rm ~/.config/autostart/hrtf-linux-tray.desktop` (no autostart; `hrtf-tray --uninstall-hint` prints this, honouring `XDG_CONFIG_HOME`), `pkill -x hrtf-tray` (stop it now), or
+`tools/install.sh --uninstall` (removes the binary, icons, launcher, autostart entry and, if it is still exactly what the installer wrote, the unit file; when the installer had
+saved a unit of yours as `hrtf-linux.service.bak`, that file is put back). Reinstalls keep your first `.bak` plus the newest three of the installer's own timestamped ones (other `.bak.*` files are yours and never deleted); a symlinked unit/launcher is moved aside as a link, never written through. Run `--uninstall` with the same `--prefix` / `--config-dir` / `XDG_CONFIG_HOME` as the install.
+
+Not verified live (2026-11-12): the real Plasma tray (icon rendering, menu, click handling, notifications). It was run headless against a fake watcher on a private bus.

@@ -19,11 +19,11 @@ run cargo test --release --workspace
 echo "== 2. version bump (workspace.package.version)"
 run sed -i "s/^version = \".*\"$/version = \"$ver\"/" Cargo.toml
 echo "== 3. build"
-run cargo build --release -p hrtf-pw -p hrtf-cli
+run cargo build --release -p hrtf-pw -p hrtf-cli -p hrtf-tray
 out="dist"; name="hrtf-linux-$ver"; stage="$out/$name"
 echo "== 4. stage $stage"
 run rm -rf "$stage"; run mkdir -p "$stage/bin"
-run install -m 755 target/release/hrtfctl target/release/hrtf-pw "$stage/bin/"
+run install -m 755 target/release/hrtfctl target/release/hrtf-pw target/release/hrtf-tray "$stage/bin/"
 [ "$dry" = 1 ] || { mkdir -p "$stage/src"; tar --exclude='./target' --exclude='./dist' --exclude='./.git' --exclude='./evidence/listen' -cf - . | tar -C "$stage/src" -xf -; }
 [ "$dry" = 1 ] || cp RELEASE-NOTES.md "$stage/" 2>/dev/null || echo "(no RELEASE-NOTES.md yet)"
 echo "== 5. tarball + checksum"

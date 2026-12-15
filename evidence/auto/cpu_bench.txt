@@ -1,0 +1,42 @@
+1| stereo upmix (independent L/R noise) | 128 | 2.64 | 3.50 
+1| 5.1 | 128 | 1.33 | 1.77 
+1| 7.1 | 128 | 1.56 | 2.30 
+1| auto: stereo content (independent L/R noise) | 128 | 2.69 | 3.44 
+1| auto: 5.1 content | 128 | 1.39 | 1.78 
+1| auto: 7.1 content | 128 | 1.57 | 1.99 
+1| auto: transition worst case (held crossfade, 7.1 noise) | 128 | 4.43 | 5.32 
+1| stereo upmix (independent L/R noise) | 64 | 4.34 | 5.28 
+1| 5.1 | 64 | 2.64 | 3.43 
+1| 7.1 | 64 | 3.05 | 4.75 
+1| auto: stereo content (independent L/R noise) | 64 | 4.44 | 5.71 
+1| auto: 5.1 content | 64 | 2.75 | 5.04 
+1| auto: 7.1 content | 64 | 3.02 | 3.81 
+1| auto: transition worst case (held crossfade, 7.1 noise) | 64 | 7.62 | 10.66 
+2| stereo upmix (independent L/R noise) | 128 | 2.64 | 3.21 
+2| 5.1 | 128 | 1.44 | 2.20 
+2| 7.1 | 128 | 1.55 | 1.77 
+2| auto: stereo content (independent L/R noise) | 128 | 2.68 | 3.20 
+2| auto: 5.1 content | 128 | 1.41 | 1.87 
+2| auto: 7.1 content | 128 | 1.59 | 2.24 
+2| auto: transition worst case (held crossfade, 7.1 noise) | 128 | 4.48 | 6.05 
+2| stereo upmix (independent L/R noise) | 64 | 4.32 | 5.36 
+2| 5.1 | 64 | 2.83 | 4.67 
+2| 7.1 | 64 | 3.32 | 5.38 
+2| auto: stereo content (independent L/R noise) | 64 | 4.35 | 5.46 
+2| auto: 5.1 content | 64 | 2.64 | 3.20 
+2| auto: 7.1 content | 64 | 3.04 | 3.70 
+2| auto: transition worst case (held crossfade, 7.1 noise) | 64 | 7.62 | 8.77 
+3| stereo upmix (independent L/R noise) | 128 | 2.65 | 3.10 
+3| 5.1 | 128 | 1.39 | 1.70 
+3| 7.1 | 128 | 1.58 | 1.91 
+3| auto: stereo content (independent L/R noise) | 128 | 2.73 | 3.86 
+3| auto: 5.1 content | 128 | 1.39 | 1.63 
+3| auto: 7.1 content | 128 | 1.60 | 1.84 
+3| auto: transition worst case (held crossfade, 7.1 noise) | 128 | 4.49 | 5.09 
+3| stereo upmix (independent L/R noise) | 64 | 4.34 | 5.31 
+3| 5.1 | 64 | 2.58 | 3.03 
+3| 7.1 | 64 | 2.92 | 3.32 
+3| auto: stereo content (independent L/R noise) | 64 | 4.31 | 5.32 
+3| auto: 5.1 content | 64 | 2.64 | 4.55 
+3| auto: 7.1 content | 64 | 2.91 | 3.37 
+3| auto: transition worst case (held crossfade, 7.1 noise) | 64 | 7.48 | 8.27 

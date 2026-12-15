@@ -357,6 +357,13 @@ impl BlockFft64 {
         out.copy_from_slice(&self.tbuf[self.block..]);
         true
     }
+    /// Sample `B - 1` of the last [`BlockFft64::inverse`]'s full `2B` result. For an
+    /// overlap-save accumulation (partitions of length B) it is wrap-free: this frame's own
+    /// value of the sample just before the block (junction match, [`SharedFir2`]).
+    #[inline]
+    pub fn last_pre_block(&self) -> f64 {
+        self.tbuf[self.block - 1]
+    }
 }
 
 /// A full-length left/right IR pair cut into `P` partitions, as f32 spectra scaled 1/(2B).
@@ -711,10 +718,49 @@ pub struct SharedFir2 {
     fdls: [Fdl; 2],
     parts: Vec<Spectrum>,
     acc: [Spectrum; 2],
+    /// Junction match (D-202), `None` = off: correction shape (len B) subtracted, times the
+    /// junction mismatch, from the start of each upstream block.
+    junction: Option<Vec<f64>>,
     fault: bool,
 }
 
+/// Junction-match fade (samples) and compensating lobe length (samples, capped at B), D-202.
+/// Measured (music + flick, in-band edge metric, B = 64 / 128 / 256): fade 2 1.31 / 1.06 /
+/// 1.08, 3 1.17 / 1.05 / 1.08, 4-6 1.19 / 1.05 / 1.08; lobe 16 1.29 at B = 64, 48-64 1.17.
+const JM_FADE: usize = 3;
+const JM_LOBE: usize = 64;
+
 impl SharedFir2 {
+    /// Junction match (D-202; only for an upstream adaptive upmix, off by default): before
+    /// the filter, each upstream block is spliced onto the previous one. The mismatch
+    /// `d0` = this block's own (wrap-free) value of the previous block's last sample minus
+    /// the value emitted then; the block start gets `-d0 · (f - k·l)`, `f` a short raised
+    /// cosine fade (3 samples), `l` a 64-sample raised-cosine lobe, `k = Σf / Σl` (zero DC: the DF EQ's
+    /// +24 dB LF boost would otherwise turn the corrections into an LF error). An LTI
+    /// upstream (consistent frames) has `d0 = 0` to rounding: no change. Setup only (allocates).
+    pub fn set_junction_match(&mut self, on: bool) {
+        if !on {
+            self.junction = None;
+            return;
+        }
+        let b = self.fft.block();
+        let rc = |n: usize, i: usize| {
+            if i >= n {
+                0.0
+            } else {
+                0.5 * (1.0 + (std::f64::consts::PI * (i + 1) as f64 / (n + 1) as f64).cos())
+            }
+        };
+        let (nf, nl) = (JM_FADE.min(b), JM_LOBE.min(b));
+        let f: Vec<f64> = (0..b).map(|i| rc(nf, i)).collect();
+        let l: Vec<f64> = (0..b).map(|i| rc(nl, i)).collect();
+        let k = f.iter().sum::<f64>() / l.iter().sum::<f64>();
+        self.junction = Some(f.iter().zip(&l).map(|(a, c)| a - k * c).collect());
+    }
+
+    pub fn junction_match(&self) -> bool {
+        self.junction.is_some()
+    }
     pub fn new(block: usize, ir: &[f64], gain: f64) -> Result<Self, ConvError> {
         if ir.is_empty() {
             return Err(ConvError::EmptyIr);
@@ -729,6 +775,7 @@ impl SharedFir2 {
             fdls: [Fdl::new(p, bins), Fdl::new(p, bins)],
             parts,
             acc: [Spectrum::zeros(bins), Spectrum::zeros(bins)],
+            junction: None,
             fft,
             fft64,
             fault: false,
@@ -772,6 +819,14 @@ impl SharedFir2 {
         for ((frame, fdl), spec) in self.frames.iter_mut().zip(&mut self.fdls).zip(up) {
             frame.copy_within(b.., 0);
             ok &= self.fft64.inverse(spec, &mut frame[b..]);
+            if let Some(c) = &self.junction {
+                let d0 = self.fft64.last_pre_block() - frame[b - 1];
+                if d0.is_finite() {
+                    for (y, w) in frame[b..].iter_mut().zip(c) {
+                        *y -= d0 * w;
+                    }
+                }
+            }
             let slot = fdl.advance();
             ok &= self.fft64.forward(frame, slot);
             fdl.set_newest_range(0, b + 1);

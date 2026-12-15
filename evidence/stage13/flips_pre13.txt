@@ -1,0 +1,21 @@
+B=64 shot x3d90 diffuse pre1 drr6 bed-25     : kept 0.621 flips  48 partial 0.089
+B=64 shot x3d90 diffuse pre0 drr0 bed-30     : kept 0.725 flips  54 partial 0.086
+B=64 step cp90 samepos pre1 drr6 bed-30      : kept 0.193 flips  24 partial 0.051
+B=64 speech x3d90 diffuse pre2 drr6          : kept 0.000 flips   0 partial 0.000
+B=64 bin shot 120 diffuse pre1 drr6 bed-30   : kept 0.983 flips  40 partial 0.059
+B=64 music2 alone (target = all)             : kept 0.000 flips   0 partial 0.000
+B=64 music2 + shot x3d90 rev (FX target)     : kept 0.000 flips   0 partial 0.000
+B=128 shot x3d90 diffuse pre1 drr6 bed-25     : kept 0.881 flips  64 partial 0.080
+B=128 shot x3d90 diffuse pre0 drr0 bed-30     : kept 0.924 flips  64 partial 0.086
+B=128 step cp90 samepos pre1 drr6 bed-30      : kept 0.363 flips  32 partial 0.062
+B=128 speech x3d90 diffuse pre2 drr6          : kept 0.000 flips   0 partial 0.000
+B=128 bin shot 120 diffuse pre1 drr6 bed-30   : kept 0.990 flips  56 partial 0.065
+B=128 music2 alone (target = all)             : kept 0.000 flips   0 partial 0.000
+B=128 music2 + shot x3d90 rev (FX target)     : kept 0.000 flips   0 partial 0.000
+B=256 shot x3d90 diffuse pre1 drr6 bed-25     : kept 0.948 flips  62 partial 0.066
+B=256 shot x3d90 diffuse pre0 drr0 bed-30     : kept 0.964 flips  64 partial 0.091
+B=256 step cp90 samepos pre1 drr6 bed-30      : kept 0.699 flips  64 partial 0.099
+B=256 speech x3d90 diffuse pre2 drr6          : kept 0.430 flips  49 partial 0.124
+B=256 bin shot 120 diffuse pre1 drr6 bed-30   : kept 0.999 flips  56 partial 0.077
+B=256 music2 alone (target = all)             : kept 0.000 flips   0 partial 0.000
+B=256 music2 + shot x3d90 rev (FX target)     : kept 0.000 flips   0 partial 0.000

@@ -1,0 +1,6 @@
+N 14:50:24.775548 wp-internal-comp-l ../lib/wp/private/internal-comp-loader.c:945:wp_internal_comp_loader_load: Loading profile 'main'
+N 14:50:24.783934 wp-internal-comp-l ../lib/wp/private/internal-comp-loader.c:589:on_component_loaded: <WpCore:0x5c8a747b6290> optional component 'support.dbus [module: libwireplumber-module-dbus-connection]' failed to load: Failed to connect to bus: Unknown or unsupported transport “disabled” for address “disabled:”
+N 14:50:24.783953 wp-internal-comp-l ../lib/wp/private/internal-comp-loader.c:641:wp_component_array_load_task_execute_step: <WpCore:0x5c8a747b6290> skipping component 'support.portal-permissionstore [module: libwireplumber-module-portal-permissionstore]' because some of its dependencies were not loaded
+N 14:50:24.783962 wp-internal-comp-l ../lib/wp/private/internal-comp-loader.c:641:wp_component_array_load_task_execute_step: <WpCore:0x5c8a747b6290> skipping component 'script.client.access-portal [script/lua: client/access-portal.lua]' because some of its dependencies were not loaded
+N 14:54:30.919794        wireplumber ../src/main.c:79:signal_handler: stopped by signal: Interrupt
+N 14:54:30.921062        wireplumber ../src/main.c:71:on_disconnected: disconnected from pipewire
