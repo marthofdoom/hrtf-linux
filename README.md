@@ -47,8 +47,20 @@ With other wrappers: `hrtfctl run -- gamemoderun %command%`. Your default audio 
 ## Good to know
 
 - Games that pick their own audio device can bypass Merismus.
-- Under Proton, some games play side, back and height sounds on the wrong channels, for example GTA V Enhanced. That happens in Wine, before Merismus gets the sound. A fix is [proposed for GE-Proton](https://github.com/GloriousEggroll/proton-ge-custom/pull/1171).
+- Under Proton, some games play side, back and height sounds on the wrong channels, for example GTA V Enhanced. That happens in Wine, before Merismus gets the sound. See the next section.
 - Heights are not rendered separately yet.
+
+## Which Proton, and do I need a launch option?
+
+Merismus works with any Proton. **If it is switched on for everything, games need no launch option for it.**
+
+The exception is games that use Windows spatial audio, such as GTA V Enhanced. To get their channels right today:
+
+1. Use [GE-Proton11-19-merismus](https://github.com/marthofdoom/proton-ge-custom/releases/tag/GE-Proton11-19-merismus), an unofficial GE-Proton build.
+2. Put `PROTON_SPATIAL_AUDIO_OBJECTS=128` in front of the game's launch options, for example `PROTON_SPATIAL_AUDIO_OBJECTS=128 %command%`.
+3. Set `layout = "auto"` as described above, so that the game sees a 7.1 device.
+
+A fix that needs no option is [proposed for GE-Proton](https://github.com/GloriousEggroll/proton-ge-custom/pull/1171).
 
 ## More
 
