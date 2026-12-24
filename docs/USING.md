@@ -4,7 +4,7 @@ Everything here is per-user, nothing is enabled system-wide. Background: README.
 
 ## 1. Install
 ```
-cd /mnt/gaming/modlists/Projects/hrtf-linux
+cd hrtf-linux
 tools/install.sh --dry-run      # prints exactly what it will do, changes nothing
 tools/install.sh                # builds (cargo --release), installs under ~/.local
 ```
@@ -12,7 +12,7 @@ Installs `hrtfctl` and `hrtf-pw` to `~/.local/bin`, the HRIR to `~/.local/share/
 `<exe>/../share/hrtf-linux/hrtf`, D-064), `~/.config/hrtf-linux/hrtf.toml` only if it does not exist (never overwritten; a
 `diff` hint is printed), and the unit template to `~/.local/share/hrtf-linux/` (NOT installed as a unit, nothing enabled, no
 WirePlumber script). `--prefix DIR`, `--no-build`, `--uninstall` (removes only what `install-manifest.txt` lists; keeps your
-config). The bundled KEMAR HRIR has no stated licence (D-015): fine for your own use, do not redistribute it.
+config). The bundled KEMAR data is free to use if its authors are credited, see `data/hrtf/ATTRIBUTION.md`.
 
 The installer also sets up the tray icon (section "Tray icon" below): `hrtf-tray`, its icons and launcher, an autostart entry (it
 starts at your next login; nothing is started now), and the systemd user unit FILE `~/.config/systemd/user/hrtf-linux.service`
