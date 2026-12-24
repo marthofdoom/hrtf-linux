@@ -54,13 +54,14 @@ With other wrappers: `hrtfctl run -- gamemoderun %command%`. Your default audio 
 
 Merismus works with any Proton. **If it is switched on for everything, games need no launch option for it.**
 
-The exception is games that use Windows spatial audio, such as GTA V Enhanced. To get their channels right today:
+Games that use Windows spatial audio, such as GTA V Enhanced, play some sounds on the wrong channels with other Protons. To get them right:
 
 1. Use [GE-Proton11-19-merismus](https://github.com/marthofdoom/proton-ge-custom/releases/tag/GE-Proton11-19-merismus), an unofficial GE-Proton build.
-2. Put `PROTON_SPATIAL_AUDIO_OBJECTS=128` in front of the game's launch options, for example `PROTON_SPATIAL_AUDIO_OBJECTS=128 %command%`.
-3. Set `layout = "auto"` as described above, so that the game sees a 7.1 device.
+2. Set `layout = "auto"` as described above, so that the game sees a 7.1 device.
 
-A fix that needs no option is [proposed for GE-Proton](https://github.com/GloriousEggroll/proton-ge-custom/pull/1171).
+That build detects Merismus by itself, so no launch option is needed here either. Only without Merismus, for example on real surround speakers, does it need `PROTON_SPATIAL_AUDIO_OBJECTS=128 %command%`.
+
+A fix for every GE-Proton user is [proposed to GE](https://github.com/GloriousEggroll/proton-ge-custom/pull/1171).
 
 ## More
 
